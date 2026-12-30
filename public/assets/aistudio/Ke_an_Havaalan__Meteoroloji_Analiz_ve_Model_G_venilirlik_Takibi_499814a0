@@ -1,0 +1,92 @@
+,,,,,,,,,,,,,,,
+,KEŞAN HAVAALANI METEOROLOJİ ANALİZİ VE HARMANLANMIŞ TAHMİN PANELİ,,,,,,,,,,,,,,
+,"Keşan Havaalanı (40.787556, 26.606903) • Son Güncelleme: 18.12.2026 07:35 TSİ • Pencere: 07:45–12:15 TSİ • Model Ayrışması: Düşük (Maks. Rüzgar Farkı: 6,0 kt)",,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,GÜNLÜK QNH (hPa),,,GENEL UÇUŞ ELVERİŞLİLİĞİ,,,BULUT & KÜMÜLÜS RİSKİ,,,YER RÜZGARI (PİST 02/20),,,EN GÜVENİLİR AKTİF KAYNAK,,
+,1025 hPa,,,Uygun (Tüm Seviyeler),,,Düşük Risk,,,"075° 2,5 kt (Hamle 3,6 kt)
+Sürekli Y/K: 2,0/1,4 | Hamle Y/K: 2,9/2,1 kt",,,"Genel: UKMO (13,0%)
+Yer: MGM / Hezarfen (12,9%)",,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,İRTİFA BAZLI HARMANLANMIŞ METEOROLOJİ PROFİLİ (8 KAYNAK | GEÇERLİLİK: 18.12.2026 07:45–12:15 TSİ | MAKS. 22.000 FT),,,,,,,,,,,,,,
+,İrtifa (10k Altı GNSS / 10k+ QNE),Basınç (hPa),Bulut Kapalılığı (%),Bulut Taban–Tavan Aralığı (ft),Bulut Tipi (Boş/Stratiform vs. CU/TCU/CB),Riskli Bulut Durumu,Rüzgar Yönü (°),Rüzgar Hızı (kt),Hamle (kt),Sıcaklık (°C),Nem (%),Türbülans,Buzlanma Riski,Yağış (Tip / mm),Uçuş Elverişliliği
+,Yer / Pist (10 m),1025,12%,300–1.500 ft (<2.500 ft),Stratiform (ST),Düşük,75,"2,5","3,6","0,5",90%,Düşük,Düşük,Yok,Uygun
+,2.500 ft GNSS,925,0%,Yok,Bulutsuz,Düşük,211,"12,6","14,5","9,3",33%,Düşük,Düşük,Yok,Uygun
+,3.000 ft GNSS,900,0%,Yok,Bulutsuz,Düşük,213,"12,4","14,3","9,7",29%,Düşük,Düşük,Yok,Uygun
+,4.000 ft GNSS,850,0%,Yok,Bulutsuz,Düşük,225,"9,9","11,4","9,4",34%,Düşük,Düşük,Yok,Uygun
+,10.000 ft QNE,700,0%,Yok,Bulutsuz,Düşük,319,"10,9","12,5","-0,5",46%,Düşük,Düşük,Yok,Uygun
+,14.000 ft QNE,600,0%,Yok,Bulutsuz,Düşük,331,"20,8",24,"-7,8",43%,Düşük,Düşük,Yok,Uygun
+,18.000 ft QNE,500,0%,Yok,Bulutsuz,Düşük,332,26,30,"-17,9",34%,Düşük,Düşük,Yok,Uygun
+,20.000 ft QNE,450,0%,Yok,Bulutsuz,Düşük,327,"25,4","29,2","-24,2",36%,Düşük,Düşük,Yok,Uygun
+,22.000 ft QNE,400,0%,Yok,Bulutsuz,Düşük,322,"24,7","28,4","-30,4",43%,Düşük,Düşük,Yok,Uygun
+,,,,,,,,,,,,,,,
+,SAATLİK ÇOK KATMANLI BULUT PROFİLİ & KÜMÜLÜS / İÇERİK ANALİZİ (MAKS. 22.000 FT),,,,,,,,,,,,,,
+,Saat (TSİ),1. Katman Taban (ft),1. Katman Tavan (ft),1. Katman Kalınlığı (ft),2. Katman Taban (ft),2. Katman Tavan (ft),2. Katman Kalınlığı (ft),3. Katman Taban (ft),3. Katman Tavan (ft),3. Katman Kalınlığı (ft),4+ Ek Katman / Özet,Toplam Kapalılık (%),Bulut Tipi ve İçeriği,Yağış (Tip / mm),Bulut Riski
+,08:00 TSİ,300,1.500,1.200,0,0,0,0,0,0,Yok,16%,Stratiform (ST),Yok,Düşük
+,09:00 TSİ,300,1.500,1.200,0,0,0,0,0,0,Yok,20%,Stratiform (ST),Yok,Düşük
+,10:00 TSİ,0,0,0,0,0,0,0,0,0,Yok,9%,Bulutsuz,Yok,Düşük
+,11:00 TSİ,0,0,0,0,0,0,0,0,0,Yok,9%,Bulutsuz,Yok,Düşük
+,12:00 TSİ,0,0,0,0,0,0,0,0,0,Yok,9%,Bulutsuz,Yok,Düşük
+,13:00 TSİ,0,0,0,0,0,0,0,0,0,Yok,9%,Bulutsuz,Yok,Düşük
+,14:00 TSİ,0,0,0,0,0,0,0,0,0,Yok,9%,Bulutsuz,Yok,Düşük
+,15:00 TSİ,0,0,0,0,0,0,0,0,0,Yok,9%,Bulutsuz,Yok,Düşük
+,16:00 TSİ,0,0,0,0,0,0,0,0,0,Yok,9%,Bulutsuz,Yok,Düşük
+,17:00 TSİ,0,0,0,0,0,0,0,0,0,Yok,9%,Bulutsuz,Yok,Düşük
+,18:00 TSİ,0,0,0,0,0,0,0,0,0,Yok,9%,Bulutsuz,Yok,Düşük
+,19:00 TSİ,21.500,22.500,1.000,0,0,0,0,0,0,Yok,64%,Stratiform (CI/CS),Yok,Düşük
+,,,,,,,,,,,,,,,
+,12 SAATLİK DİNAMİK DİKKAT & EŞİK AŞIMI ÖZETİ (EN KRİTİK İLK 12 KAYIT | ÖNCELİK: UYGUN DEĞİL → SINIRLI → BULUT ≥%10 / NEM ≥%90),,,,,,,,,,,,,,
+,Saat (TSİ),İrtifa Seviyesi,Bulut (%),Taban–Tavan,Bulut Tipi,Bulut Riski,Rüzgar Yön (°),Sürekli (kt),Hamle (kt),Sıcaklık (°C),Nem (%),Türbülans,Buzlanma,Yağış,Uçuş Durumu
+,19:00 TSİ,22.000 ft QNE,16%,21.500–22.500 ft,Stratiform (CI/CS),Düşük,254,"18,5","21,3","-31,6",76%,Düşük,Orta,Yok,Sınırlı
+,08:00 TSİ,Yer / Pist (10 m),12%,300–1.500 ft (<2.500 ft),Stratiform (ST),Düşük,76,"2,6","3,5","0,5",90%,Düşük,Düşük,Yok,Uygun
+,09:00 TSİ,Yer / Pist (10 m),10%,300–1.500 ft (<2.500 ft),Stratiform (ST),Düşük,75,"2,5","3,6","1,2",88%,Düşük,Düşük,Yok,Uygun
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,Önümüzdeki 12 saatte toplam 3 kayda değer satır tespit edildi (tamamı yukarıda listeleniyor).,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,AKTİF KAYNAK GÜVENİLİRLİK ÖZETİ,,,,,,,,,,,,,,
+,Model,Bulut Ağırlığı (%),Rüzgar Ağırlığı (%),Yağış Ağırlığı (%),Sıcaklık Ağırlığı (%),Genel Güvenilirlik (%),,,,,,,,,
+,ECMWF IFS,"13,7%","13,2%","12,5%","12,8%","13,0%",,,,,,,,,
+,DWD ICON-EU,"14,0%","12,1%","12,5%","12,6%","12,7%",,,,,,,,,
+,NOAA GFS,"13,9%","12,7%","12,5%","12,8%","12,9%",,,,,,,,,
+,Météo-France ARPEGE-EU,"13,5%","12,9%","12,5%","12,5%","12,8%",,,,,,,,,
+,UKMO,"13,9%","13,0%","12,5%","12,7%","13,0%",,,,,,,,,
+,GEM,"14,0%","12,4%","12,5%","12,5%","12,8%",,,,,,,,,
+,MGM / Hezarfen,"6,3%","17,2%","12,5%","12,1%","12,0%",,,,,,,,,
+,METAR / TAF,"10,7%","6,5%","12,5%","11,9%","10,8%",,,,,,,,,
+,,,,,,,,,,,,,,,
+,"REFERANS VE DEĞERLENDİRME EŞİKLERİ (BULUT TİPİ, DİKEY YAĞIŞ VE UÇUŞ ELVERİŞLİLİĞİ)",,,,,,,,,,,,,,
+,Bulut Tipi,,,Uçuş Etkisi / Risk,,,,,Kategori / İrtifa,,Değerlendirme Kuralı,,,,
+,Boş / İnce Stratiform,,,Düşük Risk — Görüş/irtifa sınırlı değil,,,,,Yer / Pist (Uygun Değil),,Riskli Bulut/Türbülans/Buzlanma = Yüksek VEYA O11:O19'da Sağanak/Kar/Dolu VEYA Pist 02/20 Sürekli Yan > 15 / Karşı > 20 kt VEYA Hamle Yan > 20 / Karşı > 25 kt,,,,
+,Yoğun Nemli Stratiform,,,Orta Risk — Görüş düşüşü / hafif buzlanma,,,,,Yer / Pist (Sınırlı),,Riskli Bulut/Türbülans/Buzlanma = Orta VEYA Hafif Yağmur VEYA Pist 02/20 Sürekli Yan > 11 / Karşı > 15 kt VEYA Hamle Yan > 15 / Karşı > 20 kt,,,,
+,Kümülüs (CU),,,Orta/Yüksek Risk — Konvektif türbülans,,,,,İrtifa ≤18k ft (Uygun Değil),,Riskli Bulut/Türbülans/Buzlanma = Yüksek VEYA O{r}:O$19'da Sağanak/Kar/Dolu VEYA Sürekli > 60 kt / Hamle > 65 kt (Sınırlı: Sürekli > 45 / Hamle > 50 kt),,,,
+,Kule Kümülüs / CB (TCU/CB),,,"Yüksek Risk — Şiddetli türbülans, yıldırım, dolu",,,,,İrtifa 20k–22k ft (Uygun Değil),,Riskli Bulut/Türbülans/Buzlanma = Yüksek VEYA O{r}:O$19'da Sağanak/Kar/Dolu VEYA Sürekli > 100 kt / Hamle > 105 kt (Sınırlı: Sürekli > 75 / Hamle > 80 kt),,,,
+,Aşırı Soğumuş / Buzlanma,,,Yüksek Risk — Gövde ve pervane buzlanması,,,,,Dikey Yağış & QNH Kuralı,,Sağanak/Kar/Dolu üst seviyede varsa yere kadar etkiler; Hafif Yağmur kendi seviyesini etkiler. QNH: Canlı METAR öncelikli anlık değer (üst kart B6).,,,,
+,"Yer/Pist Bulut Sınırı: Yalnızca <2.500 ft GNSS altındaki bulut yer katmanında gösterilir (sis/görüş mesafesi değerlendirmeye dahil edilmez); ≥2.500 ft bulutlar kendi irtifa satırına yazılır.
+Buzlanma Kuralı: Yalnızca ≤ 0 °C sıcaklıkta görünür nem (bulut içi, yağış veya sis) varsa Orta/Yüksek değerlendirilir; açık/kuru havada Düşük.
+Rüzgar Kayması (Wind Shear): Türbülans sütunuyla birlikte değerlendirilir (ardışık katmanlar arası ≥ 15 kt/2.500 ft hız farkı veya ≥ 60° yön kayması = en az Orta; ≥ 25 kt = Yüksek).
+Pencere Pik Kuralı: Bölüm 1'de rüzgar, hamle, türbülans, buzlanma ve yağış riski için geçerlilik penceresindeki en kötü saat (pik) değeri esas alınır.
+Model Ayrışması: Kaynaklar arası rüzgar makası >10 kt veya ≥3 kaynak yağış/bulut riskinde ayrışırsa Orta/Yüksek uyarısı verilir.",,,,,,,,,,,,,,

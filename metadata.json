@@ -1,0 +1,6 @@
+{
+  "name": "Keşan Meteo",
+  "description": "Keşan Havaalanı meteoroloji e-tablosundan doğrudan veri çeken, dinamik görselleştirmeli havacılık hava durumu ve model güvenilirlik analiz uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

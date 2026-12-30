@@ -1,0 +1,48 @@
+package com.example.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Deep Stratosphere Dark Palette
+val StratosphereBg = Color(0xFF06101E)
+val StratosphereSurface = Color(0xFF0C1B30)
+val StratosphereSurfaceHigh = Color(0xFF132845)
+val StratosphereBorder = Color(0xFF1E3A5F)
+val SkyCyan = Color(0xFF38BDF8)
+val SkyCyanDim = Color(0xFF0EA5E9)
+val SkyIce = Color(0xFF7DD3FC)
+val InkMoonlight = Color(0xFFF1F5F9)
+val InkSlate = Color(0xFF94A3B8)
+
+// Modern Daylight Cockpit Light Palette (Layered Slate & Cobalt — Zero Glare)
+val CockpitLightBg = Color(0xFFD5DFEA)
+val CockpitLightChrome = Color(0xFFE6EDF5)
+val CockpitLightSurface = Color(0xFFF3F6FA)
+val CockpitLightSurfaceHigh = Color(0xFFE1E9F2)
+val CockpitLightPrimaryContainer = Color(0xFFD0E2F4)
+val CockpitLightBorder = Color(0xFFBAC8DA)
+val AviationBlue = Color(0xFF1261A0)
+val AviationDeepBlue = Color(0xFF0D4A7B)
+val InkObsidian = Color(0xFF0F1B2D)
+val InkSteel = Color(0xFF44566E)
+
+// Aviation Semantic Telemetry Colors (Dark)
+val EmeraldSafeDark = Color(0xFF22C55E)
+val EmeraldSafeBgDark = Color(0xFF0F2D21)
+val AmberCautionDark = Color(0xFFF59E0B)
+val AmberCautionBgDark = Color(0xFF332309)
+val CrimsonHazardDark = Color(0xFFEF4444)
+val CrimsonHazardBgDark = Color(0xFF361217)
+val FrostBlueDark = Color(0xFF60A5FA)
+val WarmTempDark = Color(0xFFFB923C)
+val CloudSlabDark = Color(0xFF93C5FD)
+
+// Aviation Semantic Telemetry Colors (Light)
+val EmeraldSafeLight = Color(0xFF157347)
+val EmeraldSafeBgLight = Color(0xFFCDE9D9)
+val AmberCautionLight = Color(0xFFA8540A)
+val AmberCautionBgLight = Color(0xFFF4E1B8)
+val CrimsonHazardLight = Color(0xFFB4232B)
+val CrimsonHazardBgLight = Color(0xFFF3D2D5)
+val FrostBlueLight = Color(0xFF2563EB)
+val WarmTempLight = Color(0xFFC85314)
+val CloudSlabLight = Color(0xFF4B7CB8)
