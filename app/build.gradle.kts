@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.kesanmeteo.xrtkvw"
     minSdk = 24
     targetSdk = 37
-    versionCode = 10
-    versionName = "10.0"
+    versionCode = 11
+    versionName = "11.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -78,7 +78,11 @@ android {
         "META-INF/AL2.0",
         "META-INF/LGPL2.1",
         "META-INF/LICENSE*",
-        "META-INF/NOTICE*"
+        "META-INF/NOTICE*",
+        "META-INF/*.version",
+        "META-INF/maven/**",
+        "META-INF/proguard/**",
+        "DebugProbesKt.bin"
       )
     }
   }
@@ -118,8 +122,9 @@ dependencies {
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)
-  implementation(libs.androidx.lifecycle.runtime.ktx)
+  // implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
+  implementation(libs.androidx.profileinstaller)
   // implementation(libs.androidx.navigation.compose)
   // implementation(libs.androidx.room.ktx)
   // implementation(libs.androidx.room.runtime)
@@ -138,7 +143,7 @@ dependencies {
   // implementation(libs.firebase.appcheck.recaptcha)
   // implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
-  implementation(libs.kotlinx.coroutines.core)
+  // implementation(libs.kotlinx.coroutines.core)
   // implementation(libs.logging.interceptor)
   // implementation(libs.moshi.kotlin)
   implementation(libs.okhttp)

@@ -37,6 +37,10 @@ object MeteoI18n {
         """tüm\s+irtifalar\s+limitler\s+dahilinde.*?(\d+)\s+kritik\s+kayıt""",
         RegexOption.IGNORE_CASE
     )
+    private val REGEX_ALL_SHOWN_SUMMARY = Regex(
+        """toplam\s+(\d+)\s+kritik(?:/buzlanma)?\s+kaydı\s+tespit\s+edildi\s*\(tamamı\s+yukarıda\s+listeleniyor\)""",
+        RegexOption.IGNORE_CASE
+    )
     private val REGEX_UPDATED_BANNER = Regex("""^Güncellendi\s*\((.+)\)$""")
     private val REGEX_NEW_DATA_BANNER = Regex("""^E-tablo yeni veriyle güncellendi\s*\((.+)\)$""")
     private val REGEX_CONNECTED_BANNER = Regex("""^Canlı e-tablo bağlandı\s*\((.+)\)$""")
@@ -48,6 +52,7 @@ object MeteoI18n {
     private val REGEX_WINDOW_MIXED = Regex("""^(.+?) tüm (?:seviyelerde|irtifalarda) uygun • (.+?) kısmi kısıtlı(.*)$""")
     private val REGEX_CRUISE_ALL_CLEAR = Regex("""^(.+?) planı: (.+?) arası tırmanış ve seyir tamamen uygun\.$""")
     private val REGEX_CRUISE_ALL_REST = Regex("""^(.+?) planı: (\d+) saat boyunca (.+)\.$""")
+    private val REGEX_CRUISE_ALL_REST_RANGE = Regex("""^(.+?) planı: (.+?) arası (.+)\.$""")
     private val REGEX_CRUISE_MIXED = Regex("""^(.+?): (.+?) tamamen uygun • (.+?) (.+)$""")
 
     fun text(lang: AppLanguage, tr: String, en: String): String =
@@ -202,6 +207,7 @@ object MeteoI18n {
             .replace("Sınırlı", "Limited", ignoreCase = true)
             .replace("Uygun", "Suitable", ignoreCase = true)
             .replace("Tüm Seviyeler", "All Levels", ignoreCase = true)
+            .replace("Tüm İrtifalar", "All Levels", ignoreCase = true)
             .replace("Belirsiz", "Unknown", ignoreCase = true)
             .replace("Yer / Pist", "Surface / RWY", ignoreCase = true)
         out = REGEX_WORD_PIST.replace(out, "RWY")
@@ -362,6 +368,9 @@ object MeteoI18n {
         REGEX_CRUISE_ALL_REST.matchEntire(raw)?.let { m ->
             return "${convertNumbersToEn(m.groupValues[1])} plan: ${translateCruiseScopeHint(m.groupValues[3])} across ${m.groupValues[2]}h."
         }
+        REGEX_CRUISE_ALL_REST_RANGE.matchEntire(raw)?.let { m ->
+            return "${convertNumbersToEn(m.groupValues[1])} plan: ${translateCruiseScopeHint(m.groupValues[3])} (${m.groupValues[2]})."
+        }
         REGEX_CRUISE_MIXED.matchEntire(raw)?.let { m ->
             return "${convertNumbersToEn(m.groupValues[1])}: ${m.groupValues[2]} clear • ${m.groupValues[3]} ${translateCruiseScopeHint(m.groupValues[4])}"
         }
@@ -387,6 +396,11 @@ object MeteoI18n {
         val cleaned = raw.replace("⚠️", "").replace("⚠", "").trim()
         REGEX_TRUNCATED_SUMMARY.find(cleaned)?.let { m ->
             return "Total ${m.groupValues[1]} critical/icing records detected in the forecast window; top ${m.groupValues[2]} most critical rows shown above (${m.groupValues[3]} additional records omitted)."
+        }
+        REGEX_ALL_SHOWN_SUMMARY.find(cleaned)?.let { m ->
+            val n = m.groupValues[1].toIntOrNull() ?: 1
+            val noun = if (n == 1) "record" else "records"
+            return "Total $n critical/icing $noun detected in the forecast window (all listed above)."
         }
         REGEX_ZERO_CRITICAL_SUMMARY.find(cleaned)?.let { m ->
             return "All altitudes remain within limits with no icing risk across the forecast window (${m.groupValues[1]} critical records)."
@@ -475,6 +489,7 @@ object MeteoI18n {
             raw.contains("E-tablo HTML döndürdü") -> "Spreadsheet returned HTML. Ensure sharing is set to \"Anyone with the link can view\"."
             raw.contains("beklenen Keşan Meteoroloji formatında değil") -> "Spreadsheet does not match expected Keşan Meteorology format."
             raw.contains("geçerli Keşan meteoroloji verisi bulunamadı") -> "No valid Keşan meteorological data found in spreadsheet."
+            raw.contains("Seçilen dosya çok büyük") -> "Selected file is too large (max 2 MB). Please choose a valid CSV file."
             raw.contains("Seçilen CSV dosyası okunamadı") -> "Could not read selected CSV file."
             else -> raw
         }

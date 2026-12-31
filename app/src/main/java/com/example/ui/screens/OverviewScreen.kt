@@ -65,6 +65,8 @@ import com.example.ui.i18n.MeteoI18n
 import com.example.ui.theme.LocalMeteoColors
 import com.example.ui.theme.MeteoMonoSmall
 
+private val OVERVIEW_TR_LOCALE: java.util.Locale = java.util.Locale.forLanguageTag("tr-TR")
+
 @Composable
 fun OverviewScreen(
     report: KesanWeatherReport,
@@ -74,7 +76,7 @@ fun OverviewScreen(
     onSelectTargetCruiseAltitude: (Int?) -> Unit,
     onSelectHour: (Int) -> Unit,
     onOpenHourlyTab: () -> Unit,
-    onSelectAltitudeBand: (AltitudeBand) -> Unit,
+    onSelectCorridorBand: (AltitudeBand, CorridorWindowMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -110,11 +112,14 @@ fun OverviewScreen(
         // 2. 3-Band Flight Corridor Quick Status (Yer–5k / 8k–14k / 18k–22k ft — Zero Gaps)
         if (report.altitudeLayers.isNotEmpty()) {
             item(key = "corridor_quick_view") {
+                val onSelectBandForMode = remember(onSelectCorridorBand, corridorWindowMode) {
+                    { band: AltitudeBand -> onSelectCorridorBand(band, corridorWindowMode) }
+                }
                 FlightCorridorSummaryCard(
                     report = report,
                     windowMode = corridorWindowMode,
                     onSelectWindowMode = onSelectCorridorWindowMode,
-                    onSelectBand = onSelectAltitudeBand,
+                    onSelectBand = onSelectBandForMode,
                     modifier = Modifier.widthIn(max = 720.dp)
                 )
             }
@@ -156,24 +161,26 @@ fun OverviewScreen(
 
         // 5. Minimal 1-Line Model Attribution Footnote (No separate Models tab!)
         item(key = "model_footnote") {
-            val dominantInfo = buildString {
-                if (report.mostReliableGeneral.isNotBlank()) {
-                    append(MeteoI18n.text(lang, "Ağırlıklı kaynak: ", "Primary source: "))
-                    append(MeteoI18n.modelAttribution(report.mostReliableGeneral, lang))
+            val dominantInfo = remember(report, lang) {
+                buildString {
+                    if (report.mostReliableGeneral.isNotBlank()) {
+                        append(MeteoI18n.text(lang, "Ağırlıklı kaynak: ", "Primary source: "))
+                        append(MeteoI18n.modelAttribution(report.mostReliableGeneral, lang))
+                    }
+                    if (report.mostReliableSurface.isNotBlank() &&
+                        report.mostReliableSurface != report.mostReliableGeneral
+                    ) {
+                        if (isNotEmpty()) append(" • ")
+                        append(MeteoI18n.text(lang, "Yer: ", "Surface: "))
+                        append(MeteoI18n.modelAttribution(report.mostReliableSurface, lang))
+                    }
+                    if (report.modelDivergenceDetail.isNotBlank()) {
+                        if (isNotEmpty()) append(" • ")
+                        append(MeteoI18n.divergenceDetail(report.modelDivergenceDetail, lang))
+                    }
+                }.ifEmpty {
+                    "${MeteoI18n.text(lang, "Kaynak", "Source")}: ${MeteoI18n.sourceLabel(report.sourceLabel, report.sourceType, lang)}"
                 }
-                if (report.mostReliableSurface.isNotBlank() &&
-                    report.mostReliableSurface != report.mostReliableGeneral
-                ) {
-                    if (isNotEmpty()) append(" • ")
-                    append(MeteoI18n.text(lang, "Yer: ", "Surface: "))
-                    append(MeteoI18n.modelAttribution(report.mostReliableSurface, lang))
-                }
-                if (report.modelDivergenceDetail.isNotBlank()) {
-                    if (isNotEmpty()) append(" • ")
-                    append(MeteoI18n.divergenceDetail(report.modelDivergenceDetail, lang))
-                }
-            }.ifEmpty {
-                "${MeteoI18n.text(lang, "Kaynak", "Source")}: ${MeteoI18n.sourceLabel(report.sourceLabel, report.sourceType, lang)}"
             }
 
             Text(
@@ -644,8 +651,8 @@ private fun FlightCorridorSummaryCard(
     val subtitleText = if (windowMode == CorridorWindowMode.TEN_HOUR && tenHour != null) {
         MeteoI18n.text(
             lang,
-            "${tenHour.hourCount} Saatlik Profil: ${tenHour.windowLabel} TSİ",
-            "${tenHour.hourCount}h Profile: ${tenHour.windowLabel} TRT"
+            "${tenHour.spanHours} Saatlik Profil: ${tenHour.windowLabel} TSİ",
+            "${tenHour.spanHours}h Profile: ${tenHour.windowLabel} TRT"
         )
     } else {
         "${MeteoI18n.text(lang, "Geçerlilik", "Valid")}: ${MeteoI18n.timestamp(report.validityWindow.substringBefore("(").trim(), lang)}"
@@ -708,7 +715,7 @@ private fun FlightCorridorSummaryCard(
                     CompactSelectChip(
                         selected = windowMode == CorridorWindowMode.TEN_HOUR,
                         onClick = { onSelectWindowMode(CorridorWindowMode.TEN_HOUR) },
-                        label = MeteoI18n.text(lang, "10S", "10H"),
+                        label = MeteoI18n.text(lang, "${report.profileSpanHours}S", "${report.profileSpanHours}H"),
                         modifier = Modifier.testTag("corridor_mode_10h")
                     )
                 }
@@ -764,9 +771,9 @@ private fun FlightCorridorSummaryCard(
                                     if (windowMode == CorridorWindowMode.TEN_HOUR && summary.restrictedHourCount > 0) {
                                         Text(
                                             text = if (lang == AppLanguage.EN) {
-                                                "${summary.restrictedHourCount}/${summary.totalHourCount}h"
+                                                "${summary.restrictedHourCount}h"
                                             } else {
-                                                "${summary.restrictedHourCount}/${summary.totalHourCount}s"
+                                                "${summary.restrictedHourCount}s"
                                             },
                                             style = MaterialTheme.typography.labelSmall,
                                             color = suitColor,
@@ -864,25 +871,48 @@ private fun FlightCorridorSummaryCard(
 
             if (windowMode == CorridorWindowMode.TEN_HOUR) {
                 val overall10h = report.overallTenHourBandSummary
-                if (overall10h != null && overall10h.peakWindDetail.isNotBlank()) {
+                val totalSkyCloudPeak = report.overallTenHourTotalCloudPeakPct
+                val maxBandCloud = bandSummaries.maxOfOrNull { it.maxCloudCoveragePct } ?: 0
+                val showTotalSkyHint = totalSkyCloudPeak != null && totalSkyCloudPeak > maxBandCloud
+                val showPeakWind = overall10h != null && overall10h.peakWindDetail.isNotBlank()
+
+                if (showPeakWind || showTotalSkyHint) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    val peakLine = buildString {
-                        append(MeteoI18n.text(lang, "10S Pik: ", "10H Peak: "))
-                        append("${MeteoFormat.decimal(overall10h.maxWindKt, lang)} kt")
-                        if (overall10h.maxGustKt > overall10h.maxWindKt) {
-                            append(" (${MeteoI18n.text(lang, "H", "G")}:${MeteoFormat.decimal(overall10h.maxGustKt, lang)})")
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (showPeakWind) {
+                            val peakLine = buildString {
+                                append(MeteoI18n.text(lang, "${report.profileSpanHours}S Pik: ", "${report.profileSpanHours}H Peak: "))
+                                append("${MeteoFormat.decimal(overall10h.maxWindKt, lang)} kt")
+                                if (overall10h.maxGustKt > overall10h.maxWindKt) {
+                                    append(" (${MeteoI18n.text(lang, "H", "G")}:${MeteoFormat.decimal(overall10h.maxGustKt, lang)})")
+                                }
+                                append(" • ")
+                                append(MeteoI18n.peakWindDetail(overall10h.peakWindDetail, lang))
+                            }
+                            Text(
+                                text = peakLine,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.testTag("corridor_10h_peak_caption")
+                            )
                         }
-                        append(" • ")
-                        append(MeteoI18n.peakWindDetail(overall10h.peakWindDetail, lang))
+                        if (showTotalSkyHint) {
+                            Text(
+                                text = MeteoI18n.text(
+                                    lang,
+                                    "Toplam gökyüzü: ≤ %$totalSkyCloudPeak (kutular bant içi pik)",
+                                    "Total sky: ≤ $totalSkyCloudPeak% (tiles show per-band peak)"
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colorScheme.onSurfaceVariant.copy(alpha = 0.86f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.testTag("corridor_10h_total_sky_hint")
+                            )
+                        }
                     }
-                    Text(
-                        text = peakLine,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("corridor_10h_peak_caption")
-                    )
                 }
             }
         }
@@ -899,6 +929,8 @@ private fun NearbyMetarCard(
     val meteoColors = LocalMeteoColors.current
     val lang = LocalAppLanguage.current
     var expanded by rememberSaveable { mutableStateOf(false) }
+
+    val anyHasTaf = remember(metars) { metars.any { it.hasTaf } }
 
     Surface(
         onClick = { expanded = !expanded },
@@ -922,17 +954,29 @@ private fun NearbyMetarCard(
                 ) {
                     Icon(
                         imageVector = MeteoIcons.Explore,
-                        contentDescription = MeteoI18n.text(lang, "Çevre meydan görüş ve METAR", "Nearby airfield visibility and METAR"),
+                        contentDescription = MeteoI18n.text(
+                            lang,
+                            if (anyHasTaf) "Çevre meydan METAR ve TAF" else "Çevre meydan görüş ve METAR",
+                            if (anyHasTaf) "Nearby airfield METAR and TAF" else "Nearby airfield visibility and METAR"
+                        ),
                         tint = colorScheme.primary,
                         modifier = Modifier.size(19.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = MeteoI18n.text(
-                            lang,
-                            "Çevre Meydanlar • Görüş & METAR",
-                            "Nearby Airfields • Visibility & METAR"
-                        ),
+                        text = if (anyHasTaf) {
+                            MeteoI18n.text(
+                                lang,
+                                "Çevre Meydanlar • METAR & TAF",
+                                "Nearby Airfields • METAR & TAF"
+                            )
+                        } else {
+                            MeteoI18n.text(
+                                lang,
+                                "Çevre Meydanlar • Görüş & METAR",
+                                "Nearby Airfields • Visibility & METAR"
+                            )
+                        },
                         style = MaterialTheme.typography.titleSmall,
                         color = colorScheme.onSurface,
                         maxLines = 1,
@@ -943,9 +987,9 @@ private fun NearbyMetarCard(
                 Icon(
                     imageVector = if (expanded) MeteoIcons.ExpandLess else MeteoIcons.ExpandMore,
                     contentDescription = if (expanded) {
-                        MeteoI18n.text(lang, "METAR detaylarını gizle", "Hide METAR details")
+                        MeteoI18n.text(lang, "METAR ve TAF detaylarını gizle", "Hide METAR and TAF details")
                     } else {
-                        MeteoI18n.text(lang, "Ham METAR detaylarını göster", "Show raw METAR details")
+                        MeteoI18n.text(lang, "Ham METAR ve TAF detaylarını göster", "Show raw METAR and TAF details")
                     },
                     tint = colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
@@ -977,11 +1021,16 @@ private fun NearbyMetarCard(
                         item.visibilitySummary.substringBefore("(").trim().ifEmpty { item.visibilitySummary },
                         lang
                     )
-                    val lowerSummary = item.visibilitySummary.lowercase(java.util.Locale.forLanguageTag("tr-TR"))
+                    val lowerSummary = item.visibilitySummary.lowercase(OVERVIEW_TR_LOCALE)
+                    val lowerBaseVis = baseVis.lowercase(OVERVIEW_TR_LOCALE)
                     val compactVis = when {
-                        item.visibilityRisk != RiskLevel.LOW && (lowerSummary.contains("sis") || lowerSummary.contains("fg")) ->
+                        item.visibilityRisk != RiskLevel.LOW &&
+                            (lowerSummary.contains("sis") || lowerSummary.contains("fg")) &&
+                            !lowerBaseVis.contains("sis") && !lowerBaseVis.contains("fog") ->
                             "$baseVis · ${MeteoI18n.text(lang, "sis", "fog")}"
-                        item.visibilityRisk != RiskLevel.LOW && (lowerSummary.contains("pus") || lowerSummary.contains("br")) ->
+                        item.visibilityRisk != RiskLevel.LOW &&
+                            (lowerSummary.contains("pus") || lowerSummary.contains("br")) &&
+                            !lowerBaseVis.contains("pus") && !lowerBaseVis.contains("mist") ->
                             "$baseVis · ${MeteoI18n.text(lang, "pus", "mist")}"
                         else -> baseVis
                     }
@@ -1006,97 +1055,151 @@ private fun NearbyMetarCard(
                     }
                     val contentAlpha = if (isStale) 0.78f else 1f
 
+                    val tafSummary = remember(item.rawTaf, lang, reportLastUpdated) {
+                        item.tafCompactSummary(lang, reportLastUpdated)
+                    }
+                    val tafRisk = remember(item.rawTaf, reportLastUpdated) { item.tafRisk(reportLastUpdated) }
+                    val tafBadgeColor = when (tafRisk) {
+                        RiskLevel.HIGH -> meteoColors.hazard
+                        RiskLevel.MODERATE -> meteoColors.caution
+                        else -> colorScheme.primary
+                    }
+                    val tafBadgeBg = when (tafRisk) {
+                        RiskLevel.HIGH -> meteoColors.hazardContainer
+                        RiskLevel.MODERATE -> meteoColors.cautionContainer
+                        else -> colorScheme.primaryContainer.copy(alpha = if (meteoColors.isDark) 0.45f else 0.72f)
+                    }
+
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(11.dp),
                         color = rowBg,
                         border = BorderStroke(if (isStale) 1.dp else 0.75.dp, rowBorder)
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            // Left: ICAO + Observation Time (or Stale Amber Pill)
                             Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Text(
-                                    text = item.icaoCode,
-                                    style = MeteoMonoSmall,
-                                    color = colorScheme.onSurface.copy(alpha = contentAlpha),
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                                if (obsTime.isNotEmpty()) {
-                                    if (isStale) {
-                                        Surface(
-                                            color = meteoColors.caution.copy(alpha = if (meteoColors.isDark) 0.22f else 0.16f),
-                                            shape = RoundedCornerShape(6.dp),
-                                            border = BorderStroke(0.75.dp, meteoColors.caution.copy(alpha = 0.55f))
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                // Left: ICAO + Observation Time (or Stale Amber Pill)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = item.icaoCode,
+                                        style = MeteoMonoSmall,
+                                        color = colorScheme.onSurface.copy(alpha = contentAlpha),
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                    if (obsTime.isNotEmpty()) {
+                                        if (isStale) {
+                                            Surface(
+                                                color = meteoColors.caution.copy(alpha = if (meteoColors.isDark) 0.22f else 0.16f),
+                                                shape = RoundedCornerShape(6.dp),
+                                                border = BorderStroke(0.75.dp, meteoColors.caution.copy(alpha = 0.55f))
                                             ) {
-                                                Icon(
-                                                    imageVector = MeteoIcons.Schedule,
-                                                    contentDescription = MeteoI18n.text(lang, "Gecikmeli METAR", "Delayed METAR"),
-                                                    tint = meteoColors.caution,
-                                                    modifier = Modifier.size(10.dp)
-                                                )
-                                                Text(
-                                                    text = "$obsTime·$staleAgeBadge",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = meteoColors.caution,
-                                                    fontWeight = FontWeight.Bold,
-                                                    maxLines = 1,
-                                                    softWrap = false
-                                                )
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = MeteoIcons.Schedule,
+                                                        contentDescription = MeteoI18n.text(lang, "Gecikmeli METAR", "Delayed METAR"),
+                                                        tint = meteoColors.caution,
+                                                        modifier = Modifier.size(10.dp)
+                                                    )
+                                                    Text(
+                                                        text = "$obsTime·$staleAgeBadge",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = meteoColors.caution,
+                                                        fontWeight = FontWeight.Bold,
+                                                        maxLines = 1,
+                                                        softWrap = false
+                                                    )
+                                                }
                                             }
+                                        } else {
+                                            Text(
+                                                text = obsTime,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
                                         }
-                                    } else {
-                                        Text(
-                                            text = obsTime,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
                                     }
+                                }
+
+                                // Middle: Wind + QNH Summary
+                                Text(
+                                    text = metSummary.ifEmpty { "—" },
+                                    style = MeteoMonoSmall.copy(fontSize = 11.sp),
+                                    color = colorScheme.onSurface.copy(alpha = if (isStale) 0.70f else 0.88f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                // Right: Visibility Status Pill
+                                Surface(
+                                    color = toneBg.copy(alpha = if (meteoColors.isDark) 0.58f else 0.82f),
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(0.85.dp, toneColor.copy(alpha = 0.42f))
+                                ) {
+                                    Text(
+                                        text = compactVis,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = toneColor.copy(alpha = contentAlpha),
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
                                 }
                             }
 
-                            // Middle: Wind + QNH Summary
-                            Text(
-                                text = metSummary.ifEmpty { "—" },
-                                style = MeteoMonoSmall.copy(fontSize = 11.sp),
-                                color = colorScheme.onSurface.copy(alpha = if (isStale) 0.70f else 0.88f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            // Right: Visibility Status Pill
-                            Surface(
-                                color = toneBg.copy(alpha = if (meteoColors.isDark) 0.58f else 0.82f),
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(0.85.dp, toneColor.copy(alpha = 0.42f))
-                            ) {
-                                Text(
-                                    text = compactVis,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = toneColor.copy(alpha = contentAlpha),
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
+                            // Slim Decoded TAF Forecast Strip (wraps cleanly to 2 lines on narrow phones so late BECMG/TEMPO trends never clip)
+                            if (item.hasTaf && tafSummary.isNotBlank()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.Top,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Surface(
+                                        modifier = Modifier.padding(top = 1.dp),
+                                        color = tafBadgeBg,
+                                        shape = RoundedCornerShape(5.dp),
+                                        border = BorderStroke(0.65.dp, tafBadgeColor.copy(alpha = 0.40f))
+                                    ) {
+                                        Text(
+                                            text = "TAF",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                            color = tafBadgeColor,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.5.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = tafSummary,
+                                        style = MeteoMonoSmall.copy(fontSize = 10.5.sp, lineHeight = 14.sp),
+                                        color = if (tafRisk != RiskLevel.LOW) tafBadgeColor else colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                             }
                         }
                     }
@@ -1116,6 +1219,12 @@ private fun NearbyMetarCard(
                     metars.forEach { item ->
                         val isStale = item.isStale(reportLastUpdated, thresholdMinutes = 120L)
                         val toneColor = meteoColors.riskColor(item.visibilityRisk)
+                        val tafRisk = item.tafRisk(reportLastUpdated)
+                        val tafAccent = when (tafRisk) {
+                            RiskLevel.HIGH -> meteoColors.hazard
+                            RiskLevel.MODERATE -> meteoColors.caution
+                            else -> colorScheme.primary
+                        }
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
@@ -1127,7 +1236,7 @@ private fun NearbyMetarCard(
                         ) {
                             Column(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -1163,6 +1272,39 @@ private fun NearbyMetarCard(
                                 if (item.rawMetar.isNotBlank()) {
                                     Text(
                                         text = item.rawMetar,
+                                        style = MeteoMonoSmall,
+                                        color = colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (item.hasTaf) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(vertical = 2.dp),
+                                        color = meteoColors.cardBorder.copy(alpha = 0.45f)
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = if (item.tafValidityTrtLabel.isNotEmpty()) {
+                                                "TAF (${item.tafValidityTrtLabel} ${MeteoI18n.text(lang, "TSİ", "TRT")})"
+                                            } else {
+                                                "TAF"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = tafAccent,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        if (item.tafIssueTimeTrtLabel.isNotEmpty()) {
+                                            Text(
+                                                text = "• ${MeteoI18n.text(lang, "Yayın", "Issued")} ${item.tafIssueTimeTrtLabel}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = item.rawTaf,
                                         style = MeteoMonoSmall,
                                         color = colorScheme.onSurfaceVariant
                                     )

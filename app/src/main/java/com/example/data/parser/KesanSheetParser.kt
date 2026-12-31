@@ -37,6 +37,8 @@ object KesanSheetParser {
     private val REGEX_CELL_REF = Regex("""[A-Z]\$?(?:\d+|\{r\}):[A-Z]\$?\d+'d[ae]""", RegexOption.IGNORE_CASE)
     private val REGEX_CARD_REF = Regex("""\s*\(üst kart [A-Z]+\d+\)""", RegexOption.IGNORE_CASE)
     private val REGEX_MULTI_SPACE = Regex("""\s{2,}""")
+    private val REGEX_PROFILE_SPAN_S = Regex("""\((\d{1,2})\s*S\b""", RegexOption.IGNORE_CASE)
+    private val REGEX_SIDE_TITLE_HOURS = Regex("""\b(\d{1,2})\s+SAATL[İI]K""", RegexOption.IGNORE_CASE)
 
     fun parse(
         csvContent: String,
@@ -128,6 +130,9 @@ object KesanSheetParser {
         val divergenceLabel = divergenceRaw.substringBefore("(").trim().ifEmpty { "Düşük" }
         val divergenceDetail = REGEX_PARENS.find(divergenceRaw)?.groupValues?.getOrNull(1)?.trim().orEmpty()
         val divergenceRisk = RiskLevel.fromTurkish(divergenceLabel)
+        val profileSpanFromSubtitle = metaParts
+            .firstOrNull { it.contains("Profil", ignoreCase = true) }
+            ?.let { REGEX_PROFILE_SPAN_S.find(it)?.groupValues?.getOrNull(1)?.toIntOrNull() }
 
         // KPI header & value row (resilient to blank spacer rows and renamed risk header)
         val kpiHeaderIdx = findRowIndex(rows) { row ->
@@ -169,7 +174,9 @@ object KesanSheetParser {
         }
 
         val dailyQnhRaw = kpiValuesRow.cell(qnhCol).ifEmpty { "1013 hPa" }
-        val dailyQnhHpa = parseTurkishInt(dailyQnhRaw) ?: 1013
+        val dailyQnhHpa = parseTurkishDouble(dailyQnhRaw.replace("hPa", "", ignoreCase = true))
+            ?.let { kotlin.math.round(it).toInt() }
+            ?: 1013
 
         val generalSuitLabel = if (suitCol >= 0) kpiHeadersRow.cell(suitCol).ifEmpty { "GENEL UÇUŞ ELVERİŞLİLİĞİ" } else "GENEL UÇUŞ ELVERİŞLİLİĞİ"
         val generalSuitRaw = kpiValuesRow.cell(suitCol).ifEmpty { "Uygun" }
@@ -231,6 +238,14 @@ object KesanSheetParser {
             row.any { it.contains("İRTİFA BAZLI HARMANLANMIŞ", ignoreCase = true) }
         }
         val altSubtitle = if (altTitleIdx >= 0) firstNonEmpty(rows[altTitleIdx]) else ""
+        val profileSpanFromSideTitle = if (altTitleIdx >= 0) {
+            rows[altTitleIdx].firstNotNullOfOrNull { cell ->
+                REGEX_SIDE_TITLE_HOURS.find(cell)?.groupValues?.getOrNull(1)?.toIntOrNull()
+            }
+        } else {
+            null
+        }
+        val profileSpanHoursFromSheet = profileSpanFromSubtitle ?: profileSpanFromSideTitle
         val altHeaderIdx = findRowIndex(rows, startIndex = (altTitleIdx + 1).coerceAtLeast(0)) { row ->
             row.any { it.contains("Basınç", ignoreCase = true) || it.contains("QNH", ignoreCase = true) } &&
                 row.any {
@@ -339,6 +354,7 @@ object KesanSheetParser {
             plusFourLevelFt = plusFourLevelFt,
             sunriseRaw = sunriseRaw,
             sunsetRaw = sunsetRaw,
+            profileSpanHoursFromSheet = profileSpanHoursFromSheet,
             altitudeProfileSubtitle = altSubtitle,
             altitudeLayers = altitudeLayers,
             tenHourBandSummaries = tenHourBandSummaries,
@@ -393,7 +409,7 @@ object KesanSheetParser {
                 break
             }
 
-            val pressure = parseTurkishInt(row.cell(pressureCol))
+            val pressure = parseTurkishDouble(row.cell(pressureCol))?.let { kotlin.math.round(it).toInt() }
             val windSpeedParsed = parseTurkishDouble(row.cell(windSpeedCol))
             val tempParsed = parseTurkishDouble(row.cell(tempCol))
             if (pressure == null && windSpeedParsed == null && tempParsed == null) continue
@@ -473,14 +489,11 @@ object KesanSheetParser {
         }
         val feelsCol = resolveSideCol(4) { it.contains("Hissedilen", ignoreCase = true) }
         val peakCol = resolveSideCol(5) { it.contains("Pik", ignoreCase = true) }
-        val cloudCol = findColIndex(header) {
-            it.contains("Maks. Bulut", ignoreCase = true) ||
-                (header.indexOf(it) > bandCol && it.contains("Bulut", ignoreCase = true))
-        }.let { found ->
-            if (found > bandCol) found else {
-                (bandCol + 1 until header.size).firstOrNull { header[it].contains("Bulut", ignoreCase = true) } ?: -1
-            }
-        }
+        val cloudCol = (bandCol + 1 until header.size).firstOrNull { c ->
+            header[c].trim().contains("Maks. Bulut", ignoreCase = true)
+        } ?: (bandCol + 1 until header.size).firstOrNull { c ->
+            header[c].trim().contains("Bulut", ignoreCase = true)
+        } ?: -1
         val suitCol = (bandCol + 1 until header.size).firstOrNull { c ->
             val h = header[c].trim()
             h.contains("En Kötü Durum", ignoreCase = true) ||
@@ -564,14 +577,37 @@ object KesanSheetParser {
             val payload = row.cell(metarCol + 1)
             if (payload.isEmpty()) continue
 
-            val parts = payload.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+            val payloadLines = payload.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val metarBlockLines = mutableListOf<String>()
+            val tafLines = mutableListOf<String>()
+            var inTafBlock = false
+            payloadLines.forEach { line ->
+                if (line.startsWith("TAF", ignoreCase = true)) {
+                    inTafBlock = true
+                    tafLines += line
+                } else if (inTafBlock) {
+                    tafLines += line
+                } else {
+                    metarBlockLines += line
+                }
+            }
+
+            val metarSection = metarBlockLines.joinToString(" ")
+            val parts = metarSection.split("|").map { it.trim() }.filter { it.isNotEmpty() }
             val visPart = parts.firstOrNull { it.contains("Görüş", ignoreCase = true) }
                 ?.substringAfter(":", "")
                 ?.trim()
                 ?.ifEmpty { null }
-                ?: parts.firstOrNull().orEmpty()
+                ?: parts.firstOrNull { !it.startsWith("TAF", ignoreCase = true) && !it.startsWith("METAR", ignoreCase = true) }
+                    .orEmpty()
             val rawMetarPart = parts.firstOrNull { it.contains("METAR", ignoreCase = true) || it.contains("SPECI", ignoreCase = true) }
-                ?: parts.getOrNull(1).orEmpty()
+                ?: parts.getOrNull(1)?.takeUnless { it.startsWith("TAF", ignoreCase = true) }.orEmpty()
+            val inlineTafPart = parts.firstOrNull { it.startsWith("TAF", ignoreCase = true) }.orEmpty()
+            val rawTafPart = if (tafLines.isNotEmpty()) {
+                tafLines.joinToString(" ").replace(REGEX_MULTI_SPACE, " ").trim()
+            } else {
+                inlineTafPart.replace(REGEX_MULTI_SPACE, " ").trim()
+            }
 
             val icaoCode = stationLabel.substringBefore("(").trim().substringBefore(" ").uppercase(Locale.ROOT)
             val cityName = REGEX_PARENS.find(stationLabel)?.groupValues?.getOrNull(1)?.trim().orEmpty()
@@ -581,7 +617,8 @@ object KesanSheetParser {
                 icaoCode = icaoCode,
                 cityName = cityName,
                 visibilitySummary = visPart,
-                rawMetar = rawMetarPart
+                rawMetar = rawMetarPart,
+                rawTaf = rawTafPart
             )
         }
         return result

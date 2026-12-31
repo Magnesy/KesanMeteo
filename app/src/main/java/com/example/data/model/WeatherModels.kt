@@ -1,8 +1,11 @@
 package com.example.data.model
 
+import androidx.compose.runtime.Immutable
 import java.util.Locale
 
 private val MODEL_TR_LOCALE: Locale = Locale.forLanguageTag("tr-TR")
+private val TZ_UTC: java.util.TimeZone = java.util.TimeZone.getTimeZone("UTC")
+private val TZ_TRT: java.util.TimeZone = java.util.TimeZone.getTimeZone("GMT+3")
 private val REGEX_TRUNCATED_ROW = Regex("""ilk\s+\d+\s+satır""")
 private val REGEX_PRECIP_MM = Regex("""(\d+(?:[.,]\d+)?)\s*mm""", RegexOption.IGNORE_CASE)
 
@@ -22,6 +25,7 @@ enum class SurfaceWindAdvisoryLevel {
     STRONG
 }
 
+@Immutable
 data class GroundWeatherOutlook(
     val minTempC: Double?,
     val maxTempC: Double?,
@@ -41,8 +45,10 @@ data class GroundWeatherOutlook(
         get() = windAdvisoryLevel != SurfaceWindAdvisoryLevel.NONE
 }
 
+@Immutable
 data class TenHourHeroSummary(
     val hourCount: Int,
+    val spanHours: Int = hourCount,
     val windowLabel: String,
     val suitability: FlightSuitability,
     val restrictedHourCount: Int,
@@ -125,14 +131,18 @@ enum class AltitudeBand(val label: String, val shortRange: String) {
 
 enum class CorridorWindowMode(val code: String) {
     THREE_HOUR("3h"),
-    TEN_HOUR("10h");
+    TEN_HOUR("12h");
 
     companion object {
-        fun fromCode(code: String?): CorridorWindowMode =
-            entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: THREE_HOUR
+        fun fromCode(code: String?): CorridorWindowMode = when {
+            code.equals("12h", ignoreCase = true) || code.equals("10h", ignoreCase = true) -> TEN_HOUR
+            code.equals("3h", ignoreCase = true) -> THREE_HOUR
+            else -> THREE_HOUR
+        }
     }
 }
 
+@Immutable
 data class TenHourBandSummary(
     val bandLabel: String,
     val avgWindKt: Double,
@@ -147,13 +157,17 @@ data class TenHourBandSummary(
     val worstSuitability: FlightSuitability? = null
 )
 
+@Immutable
 data class NearbyMetarReport(
     val stationLabel: String,
     val icaoCode: String,
     val cityName: String,
     val visibilitySummary: String,
-    val rawMetar: String
+    val rawMetar: String,
+    val rawTaf: String = ""
 ) {
+    val hasTaf: Boolean
+        get() = rawTaf.isNotBlank()
     val visibilityRisk: RiskLevel
         get() {
             val norm = visibilitySummary.lowercase(MODEL_TR_LOCALE)
@@ -227,9 +241,8 @@ data class NearbyMetarReport(
         val obsMinUtc = m.groupValues[3].toIntOrNull() ?: return null
 
         val refMillis = parseTrtTimestampMillis(referenceTrtTimestamp) ?: fallbackNowMillis
-        val utcTz = java.util.TimeZone.getTimeZone("UTC")
-        val refCal = java.util.Calendar.getInstance(utcTz).apply { timeInMillis = refMillis }
-        val obsCal = java.util.Calendar.getInstance(utcTz).apply {
+        val refCal = java.util.Calendar.getInstance(TZ_UTC).apply { timeInMillis = refMillis }
+        val obsCal = java.util.Calendar.getInstance(TZ_UTC).apply {
             timeInMillis = refMillis
             set(java.util.Calendar.DAY_OF_MONTH, obsDay.coerceIn(1, getActualMaximum(java.util.Calendar.DAY_OF_MONTH)))
             set(java.util.Calendar.HOUR_OF_DAY, obsHourUtc)
@@ -262,8 +275,188 @@ data class NearbyMetarReport(
         val age = ageMinutesRelativeTo(referenceTrtTimestamp, fallbackNowMillis) ?: return false
         return age >= thresholdMinutes
     }
+
+    /** TAF issuance time converted from UTC (DDHHMMZ) to TRT (UTC+3), e.g. "11:00". */
+    val tafIssueTimeTrtLabel: String
+        get() {
+            if (rawTaf.isBlank()) return ""
+            val m = REGEX_METAR_OBS_TIME.find(rawTaf) ?: return ""
+            val utcHour = m.groupValues[2].toIntOrNull() ?: return ""
+            val utcMin = m.groupValues[3].toIntOrNull() ?: return ""
+            val trtHour = (utcHour + 3) % 24
+            return String.format(Locale.US, "%02d:%02d", trtHour, utcMin)
+        }
+
+    /** TAF validity window converted from UTC (DDHH/DDHH) to TRT hours, e.g. "12–21" or "09–09". */
+    val tafValidityTrtLabel: String
+        get() {
+            if (rawTaf.isBlank()) return ""
+            val m = REGEX_TAF_VALIDITY.find(rawTaf) ?: return ""
+            val startUtc = m.groupValues[2].toIntOrNull() ?: return ""
+            val endUtc = m.groupValues[4].toIntOrNull() ?: return ""
+            val startTrt = (startUtc + 3) % 24
+            val endTrt = (endUtc + 3) % 24
+            return String.format(Locale.US, "%02d–%02d", startTrt, endTrt)
+        }
+
+    /**
+     * Concise, pilot-scannable TAF briefing decoded into TRT hours, wind, hazards, and BECMG/TEMPO trends.
+     * When [referenceTrtTimestamp] is provided and a leading BECMG/FM transition has already completed,
+     * foregrounds the active post-transition condition (e.g., "09–09 · CAVOK (09–12 sonrası)") while
+     * keeping the full historical raw TAF accessible on card expansion.
+     */
+    fun tafCompactSummary(lang: AppLanguage, referenceTrtTimestamp: String = ""): String {
+        if (rawTaf.isBlank()) return ""
+        val validRange = tafValidityTrtLabel
+        val bodyStart = REGEX_TAF_VALIDITY.find(rawTaf)?.range?.last?.plus(1) ?: 0
+        val body = rawTaf.substring(bodyStart).trim()
+        if (body.isEmpty()) return validRange
+
+        val changeMatches = REGEX_TAF_CHANGE_GROUP.findAll(body).toList()
+        val initialSeg = if (changeMatches.isNotEmpty()) {
+            body.substring(0, changeMatches.first().range.first).trim()
+        } else {
+            body
+        }
+
+        val refMillis = parseTrtTimestampMillis(referenceTrtTimestamp)
+        val completedIdx = findLastCompletedPermanentChangeIndex(body, changeMatches, refMillis)
+
+        if (completedIdx >= 0) {
+            val completedEnd = changeMatches.getOrNull(completedIdx + 1)?.range?.first ?: body.length
+            val completedSeg = body.substring(changeMatches[completedIdx].range.first, completedEnd).trim()
+            val completedUpper = completedSeg.uppercase(Locale.US)
+            val isFm = completedUpper.startsWith("FM")
+            val timeLabel = extractTafChangeTimeLabel(completedUpper)
+            val remainder = extractTafChangeRemainder(completedSeg, completedUpper)
+            val completedWind = formatIcaoWindToken(remainder, lang)
+            val completedCond = summarizeTafSegmentCondition(remainder, lang, includeMinorClouds = true)
+
+            // Under ICAO Annex 3, FM replaces all elements while BECMG replaces only stated elements.
+            // Preserve active prevailing wind when BECMG changes only weather/ceiling, and preserve
+            // active weather/ceiling when BECMG changes only wind.
+            val carriedWind = if (!isFm && completedWind.isEmpty()) {
+                findPrevailingTafWindBefore(initialSeg, body, changeMatches, completedIdx, lang)
+            } else {
+                ""
+            }
+            val carriedCond = if (!isFm && completedCond.isEmpty()) {
+                summarizeTafSegmentCondition(initialSeg, lang, includeMinorClouds = false)
+            } else {
+                ""
+            }
+
+            val parts = mutableListOf<String>()
+            if (validRange.isNotEmpty()) parts += validRange
+            val activeWind = completedWind.ifEmpty { carriedWind }
+            if (activeWind.isNotEmpty()) parts += activeWind
+            val activeCond = completedCond.ifEmpty { carriedCond }
+            val afterSuffix = if (timeLabel.isNotEmpty()) {
+                if (lang == AppLanguage.EN) " (after $timeLabel)" else " ($timeLabel sonrası)"
+            } else {
+                ""
+            }
+            if (activeCond.isNotEmpty()) {
+                parts += "$activeCond$afterSuffix"
+            } else if (parts.size > 1 && afterSuffix.isNotEmpty()) {
+                parts[parts.lastIndex] = "${parts.last()}$afterSuffix"
+            }
+
+            val baseSummary = parts.joinToString(" · ")
+            val upcomingChanges = ((completedIdx + 1) until changeMatches.size).mapNotNull { idx ->
+                val segEnd = changeMatches.getOrNull(idx + 1)?.range?.first ?: body.length
+                val segText = body.substring(changeMatches[idx].range.first, segEnd).trim()
+                formatTafChangeGroup(segText, lang).takeIf { it.isNotEmpty() }
+            }
+            return buildString {
+                append(baseSummary)
+                upcomingChanges.forEach { change ->
+                    if (isNotEmpty()) {
+                        append(if (change.startsWith("→")) " " else " · ")
+                    }
+                    append(change)
+                }
+            }
+        }
+
+        val parts = mutableListOf<String>()
+        if (validRange.isNotEmpty()) parts += validRange
+
+        val baseWind = formatIcaoWindToken(initialSeg, lang)
+        if (baseWind.isNotEmpty()) parts += baseWind
+
+        val baseCondition = summarizeTafSegmentCondition(initialSeg, lang, includeMinorClouds = changeMatches.isEmpty())
+        if (baseCondition.isNotEmpty()) parts += baseCondition
+
+        val baseSummary = parts.joinToString(" · ")
+        val changes = changeMatches.mapIndexedNotNull { idx, match ->
+            val segEnd = changeMatches.getOrNull(idx + 1)?.range?.first ?: body.length
+            val segText = body.substring(match.range.first, segEnd).trim()
+            formatTafChangeGroup(segText, lang).takeIf { it.isNotEmpty() }
+        }
+        return buildString {
+            append(baseSummary)
+            changes.forEach { change ->
+                if (isNotEmpty()) {
+                    append(if (change.startsWith("→")) " " else " · ")
+                }
+                append(change)
+            }
+        }
+    }
+
+    /**
+     * Evaluates operational TAF risk over active/upcoming forecast segments relative to [referenceTrtTimestamp].
+     * Avoids false alarms when a morning fog/low-vis segment already transitioned via completed BECMG/FM to CAVOK.
+     */
+    fun tafRisk(referenceTrtTimestamp: String = ""): RiskLevel {
+        if (rawTaf.isBlank()) return RiskLevel.LOW
+        val bodyStart = REGEX_TAF_VALIDITY.find(rawTaf)?.range?.last?.plus(1) ?: 0
+        val body = rawTaf.substring(bodyStart).trim()
+        if (body.isEmpty()) return RiskLevel.LOW
+
+        val refMillis = parseTrtTimestampMillis(referenceTrtTimestamp)
+        val changeMatches = REGEX_TAF_CHANGE_GROUP.findAll(body).toList()
+        val initialSeg = if (changeMatches.isNotEmpty()) {
+            body.substring(0, changeMatches.first().range.first).trim()
+        } else {
+            body
+        }
+
+        val completedIdx = findLastCompletedPermanentChangeIndex(body, changeMatches, refMillis)
+        val activeSegments = buildList {
+            if (completedIdx < 0) {
+                add(initialSeg)
+                changeMatches.forEachIndexed { idx, match ->
+                    val segEnd = changeMatches.getOrNull(idx + 1)?.range?.first ?: body.length
+                    add(body.substring(match.range.first, segEnd).trim())
+                }
+            } else {
+                val completedEnd = changeMatches.getOrNull(completedIdx + 1)?.range?.first ?: body.length
+                val completedSeg = body.substring(changeMatches[completedIdx].range.first, completedEnd).trim()
+                val completedUpper = completedSeg.uppercase(Locale.US)
+                val completedRem = extractTafChangeRemainder(completedSeg, completedUpper)
+                val isFm = completedUpper.startsWith("FM")
+                val replacesCondition = isFm ||
+                    summarizeTafSegmentCondition(completedRem, AppLanguage.EN, includeMinorClouds = true).isNotEmpty()
+                if (!replacesCondition) {
+                    add(initialSeg)
+                }
+                if (!isFm && !REGEX_METAR_WIND.containsMatchIn(completedRem)) {
+                    findPrevailingTafWindRawBefore(initialSeg, body, changeMatches, completedIdx)?.let { add(it) }
+                }
+                for (idx in completedIdx until changeMatches.size) {
+                    val segEnd = changeMatches.getOrNull(idx + 1)?.range?.first ?: body.length
+                    add(body.substring(changeMatches[idx].range.first, segEnd).trim())
+                }
+            }
+        }
+
+        return activeSegments.maxOfOrNull(::evaluateTafSegmentRisk) ?: RiskLevel.LOW
+    }
 }
 
+@Immutable
 data class CorridorBandSummary(
     val band: AltitudeBand,
     val levelCount: Int,
@@ -275,9 +468,11 @@ data class CorridorBandSummary(
     val maxTempC: Double,
     val restrictedHourCount: Int = 0,
     val totalHourCount: Int = 0,
-    val peakWindDetail: String = ""
+    val peakWindDetail: String = "",
+    val firstRestrictedHourIndex: Int? = null
 )
 
+@Immutable
 data class AltitudeLayer(
     val altitudeLabel: String,
     val shortLabel: String,
@@ -305,12 +500,14 @@ data class AltitudeLayer(
     val suitability: FlightSuitability
 )
 
+@Immutable
 data class CloudBand(
     val baseFt: Int,
     val ceilingFt: Int,
     val thicknessFt: Int
 )
 
+@Immutable
 data class HourlyCloudProfile(
     val hourLabel: String,
     val shortHour: String,
@@ -362,6 +559,7 @@ data class HourlyCloudProfile(
         }
 }
 
+@Immutable
 data class RunwayWindComponents(
     val sustainedCrosswindKt: Double,
     val sustainedHeadwindKt: Double,
@@ -412,12 +610,14 @@ enum class RestrictionReasonKind {
     GENERAL
 }
 
+@Immutable
 data class RestrictionReason(
     val kind: RestrictionReasonKind,
     val label: String,
     val severity: RiskLevel
 )
 
+@Immutable
 data class CriticalAlertRow(
     val hourLabel: String,
     val shortHour: String,
@@ -553,6 +753,7 @@ data class CriticalAlertRow(
  * Synthesized per-hour flight readiness combining the hourly cloud profile
  * and any altitude-specific restrictions from the 12-hour critical table.
  */
+@Immutable
 data class HourlyFlightSlot(
     val cloudProfile: HourlyCloudProfile,
     val alerts: List<CriticalAlertRow>,
@@ -567,6 +768,7 @@ enum class CruiseImpactZone(val label: String) {
     OVERHEAD_FALLOUT("Üstten Etki")
 }
 
+@Immutable
 data class CruiseImpactItem(
     val zone: CruiseImpactZone,
     val altitudeLabel: String,
@@ -575,6 +777,7 @@ data class CruiseImpactItem(
     val reasonSummary: String
 )
 
+@Immutable
 data class TargetCruiseHourEvaluation(
     val slot: HourlyFlightSlot,
     val targetAltitudeFt: Int,
@@ -589,6 +792,7 @@ data class TargetCruiseHourEvaluation(
     val detailSummary: String
 )
 
+@Immutable
 data class TargetCruiseFlightPlan(
     val targetAltitudeFt: Int,
     val targetLabel: String,
@@ -600,6 +804,7 @@ data class TargetCruiseFlightPlan(
     val summaryText: String
 )
 
+@Immutable
 data class ModelReliability(
     val modelName: String,
     val cloudWeightPct: Double,
@@ -613,23 +818,27 @@ data class ModelReliability(
         get() = overallReliabilityPct == null
 }
 
+@Immutable
 data class CloudTypeReference(
     val cloudType: String,
     val riskImpact: String,
     val riskLevel: RiskLevel
 )
 
+@Immutable
 data class EvaluationRule(
     val category: String,
     val ruleText: String,
     val severity: FlightSuitability
 )
 
+@Immutable
 data class TechnicalNote(
     val title: String,
     val detail: String
 )
 
+@Immutable
 data class KesanWeatherReport(
     val title: String,
     val stationName: String,
@@ -667,6 +876,7 @@ data class KesanWeatherReport(
     val plusFourLevelFt: Int? = null,
     val sunriseRaw: String = "",
     val sunsetRaw: String = "",
+    val profileSpanHoursFromSheet: Int? = null,
     val altitudeProfileSubtitle: String,
     val altitudeLayers: List<AltitudeLayer>,
     val tenHourBandSummaries: List<TenHourBandSummary> = emptyList(),
@@ -682,6 +892,18 @@ data class KesanWeatherReport(
     val sourceLabel: String = "Keşan E-Tablo Kaydı",
     val syncedAtDisplay: String = ""
 ) {
+    /**
+     * Operational forecast span in hours (e.g. 12 for 12S / 13 hourly timestamps like 14:00–02:00).
+     * Prefers explicit sheet span metadata, then falls back cleanly from timestamp count.
+     */
+    val profileSpanHours: Int
+        get() = profileSpanHoursFromSheet?.takeIf { it > 0 }
+            ?: when {
+                hourlyCloudProfile.size >= 13 -> hourlyCloudProfile.size - 1
+                hourlyCloudProfile.isNotEmpty() -> hourlyCloudProfile.size
+                else -> 12
+            }
+
     val surfaceLayer: AltitudeLayer?
         get() = altitudeLayers.firstOrNull()
 
@@ -747,6 +969,18 @@ data class KesanWeatherReport(
         get() = tenHourBandSummaries.firstOrNull {
             it.bandLabel.contains("Genel", ignoreCase = true) ||
                 it.bandLabel.contains("Tüm", ignoreCase = true)
+        }
+
+    /**
+     * Harmonized peak total-sky cloud coverage (%) across the full hourly profile, ensuring
+     * the overall figure aligns with Section 2's multi-layer total sky peak even when the
+     * spreadsheet's overall band row summarizes single-band maxima.
+     */
+    val overallTenHourTotalCloudPeakPct: Int?
+        get() {
+            val hourlyPeak = hourlyCloudProfile.maxOfOrNull { it.totalCoveragePct }
+            val sheetOverallPeak = overallTenHourBandSummary?.maxCloudCoveragePct
+            return listOfNotNull(hourlyPeak, sheetOverallPeak).maxOrNull()
         }
 
     /**
@@ -988,6 +1222,7 @@ data class KesanWeatherReport(
 
         TenHourHeroSummary(
             hourCount = hours.size,
+            spanHours = profileSpanHours,
             windowLabel = windowLabel,
             suitability = effectiveSuit,
             restrictedHourCount = restrictedSlots.size,
@@ -1053,8 +1288,10 @@ data class KesanWeatherReport(
         var worstSuit = baseSuit
         var restrictedHours = 0
         var maxCloud = baseMaxCloud
+        var firstWorstHourIdx: Int? = null
+        var firstWorstHourRank = 0
 
-        slots.forEach { slot ->
+        slots.forEachIndexed { idx, slot ->
             val hourBandAlerts = slot.alerts.filter { band.matches(it.altitudeFeet) }
             val alertSuit = hourBandAlerts.maxByOrNull { it.suitability.severityRank }?.suitability
                 ?: FlightSuitability.SUITABLE
@@ -1079,6 +1316,10 @@ data class KesanWeatherReport(
             val hourSuit = listOf(alertSuit, cloudSuit, surfaceSuit).maxBy { it.severityRank }
             if (hourSuit != FlightSuitability.SUITABLE) {
                 restrictedHours += 1
+                if (hourSuit.severityRank > firstWorstHourRank) {
+                    firstWorstHourRank = hourSuit.severityRank
+                    firstWorstHourIdx = idx
+                }
             }
             if (hourSuit.severityRank > worstSuit.severityRank) {
                 worstSuit = hourSuit
@@ -1089,7 +1330,7 @@ data class KesanWeatherReport(
         val alertMaxCloud = bandAlerts.maxOfOrNull { it.cloudCoveragePct } ?: 0
         maxCloud = maxOf(maxCloud, alertMaxCloud)
 
-        // Prefer exact 10-hour band summary rows from the spreadsheet when available
+        // Prefer exact 10/12-hour band summary rows from the spreadsheet when available
         val matchingSheetBands = findMatchingTenHourSheetBands(band)
         val maxWind: Double
         val maxGust: Double?
@@ -1134,6 +1375,12 @@ data class KesanWeatherReport(
             peakDetail = ""
         }
 
+        if (worstSuit != FlightSuitability.SUITABLE && firstWorstHourIdx == null) {
+            firstWorstHourIdx = slots.indices
+                .filter { slots[it].worstSuitability != FlightSuitability.SUITABLE }
+                .maxByOrNull { slots[it].worstSuitability.severityRank }
+        }
+
         return CorridorBandSummary(
             band = band,
             levelCount = bandLayers.size,
@@ -1145,7 +1392,8 @@ data class KesanWeatherReport(
             maxTempC = maxTemp,
             restrictedHourCount = restrictedHours,
             totalHourCount = slots.size,
-            peakWindDetail = peakDetail
+            peakWindDetail = peakDetail,
+            firstRestrictedHourIndex = firstWorstHourIdx
         )
     }
 
@@ -1338,7 +1586,7 @@ data class KesanWeatherReport(
                         val climbRange = formatAltitudeRangeCompact(climbImpactFeet)
                         parts += "tırmanış/pist kısıtlı ($climbRange)"
                     }
-                    parts.joinToString(" • ").replaceFirstChar { it.uppercase(Locale.forLanguageTag("tr-TR")) }
+                    parts.joinToString(" • ").replaceFirstChar { it.uppercase(MODEL_TR_LOCALE) }
                 }
             }
 
@@ -1378,7 +1626,7 @@ data class KesanWeatherReport(
                 "$targetShort planı: ${evaluations.first().slot.cloudProfile.shortHour}–${evaluations.last().slot.cloudProfile.shortHour} arası tırmanış ve seyir tamamen uygun."
             clearIndices.isEmpty() -> {
                 val scopeNote = buildCruiseScopeHint(worstCruise, worstClimb, worstOverhead)
-                "$targetShort planı: ${evaluations.size} saat boyunca $scopeNote."
+                "$targetShort planı: ${evaluations.first().slot.cloudProfile.shortHour}–${evaluations.last().slot.cloudProfile.shortHour} arası $scopeNote."
             }
             else -> {
                 val clearRuns = formatContiguousHourRuns(hourlyFlightSlots, clearIndices)
@@ -1483,7 +1731,7 @@ internal fun isConvectiveHazardAbove(alert: CriticalAlertRow): Boolean {
 }
 
 private fun formatFeetSpaced(ft: Int): String =
-    String.format(Locale.forLanguageTag("tr-TR"), "%,d", ft)
+    String.format(MODEL_TR_LOCALE, "%,d", ft)
 
 private fun formatContiguousHourRuns(slots: List<HourlyFlightSlot>, indices: List<Int>): String {
     if (indices.isEmpty()) return ""
@@ -1566,11 +1814,11 @@ private fun formatAltitudeRangeCompact(feetList: List<Int>): String {
 private fun formatCompactFeet(ft: Int): String = when {
     ft == 0 -> "Yer"
     ft % 1000 == 0 -> "${ft / 1000}k"
-    else -> String.format(Locale.forLanguageTag("tr-TR"), "%.1fk", ft / 1000.0)
+    else -> String.format(MODEL_TR_LOCALE, "%.1fk", ft / 1000.0)
 }
 
 private fun formatDecimalTr(value: Double): String =
-    String.format(Locale.forLanguageTag("tr-TR"), "%.1f", value)
+    String.format(MODEL_TR_LOCALE, "%.1f", value)
 
 private val REGEX_WINDOW_HOURS = Regex("""(\d{1,2}:\d{2})\s*[–\-]\s*(\d{1,2}:\d{2})""")
 private val REGEX_DMY_TS = Regex("""(\d{2})[./-](\d{2})[./-](\d{4})\s+(\d{2}):(\d{2})""")
@@ -1581,6 +1829,288 @@ private val REGEX_METAR_OBS_TIME = Regex("""\b(\d{2})(\d{2})(\d{2})Z\b""")
 private val REGEX_METAR_WIND = Regex("""\b(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)\b""", RegexOption.IGNORE_CASE)
 private val REGEX_METAR_QNH_HPA = Regex("""\bQ(\d{4})\b""")
 private val REGEX_METAR_QNH_INHG = Regex("""\bA(\d{4})\b""")
+private val REGEX_TAF_VALIDITY = Regex("""\b(\d{2})(\d{2})/(\d{2})(\d{2})\b""")
+private val REGEX_TAF_CHANGE_GROUP = Regex("""\b(?:PROB[34]0\s+TEMPO|PROB[34]0|BECMG|TEMPO|FM\d{6})\b""", RegexOption.IGNORE_CASE)
+private val REGEX_TAF_VIS_4DIGIT = Regex("""(?<!/)\b(\d{4})\b(?!/)""")
+private val REGEX_TAF_CLOUD = Regex("""\b(FEW|SCT|BKN|OVC|VV)(\d{3})(CB|TCU)?\b""")
+private val REGEX_TAF_FM = Regex("""^FM(\d{2})(\d{2})(\d{2})\b""", RegexOption.IGNORE_CASE)
+private val REGEX_TAF_TS = Regex("""\b[+-]?TS\b""")
+private val REGEX_TAF_FG = Regex("""\bFG\b""")
+private val REGEX_TAF_BR = Regex("""\bBR\b""")
+private val REGEX_TAF_SN = Regex("""\b[+-]?SN\b""")
+private val REGEX_TAF_RA = Regex("""\b[+-]?RA\b""")
+
+private fun formatIcaoWindToken(segment: String, lang: AppLanguage): String {
+    val m = REGEX_METAR_WIND.find(segment) ?: return ""
+    val dirRaw = m.groupValues[1].uppercase(Locale.US)
+    val spdRaw = m.groupValues[2].toIntOrNull() ?: return ""
+    val gustRaw = m.groupValues[3].toIntOrNull()
+    val unit = m.groupValues[4].uppercase(Locale.US)
+    val spdKt = if (unit == "MPS") kotlin.math.round(spdRaw * 1.94384).toInt() else spdRaw
+    val gustKt = gustRaw?.let { if (unit == "MPS") kotlin.math.round(it * 1.94384).toInt() else it }
+    if (dirRaw == "000" && spdKt == 0) {
+        return if (lang == AppLanguage.EN) "Calm" else "Sakin"
+    }
+    val speedPart = if (gustKt != null && gustKt > spdKt) "$spdKt/$gustKt kt" else "$spdKt kt"
+    return if (dirRaw == "VRB") "VRB $speedPart" else "$dirRaw° $speedPart"
+}
+
+private fun summarizeTafSegmentCondition(
+    segment: String,
+    lang: AppLanguage,
+    includeMinorClouds: Boolean
+): String {
+    val upper = segment.uppercase(Locale.US)
+    if (upper.contains("CAVOK")) return "CAVOK"
+
+    val tokens = mutableListOf<String>()
+    val visMatch = REGEX_TAF_VIS_4DIGIT.find(upper)
+    val visM = visMatch?.groupValues?.get(1)?.toIntOrNull()
+    if (visM != null && visM < 9999) {
+        val visLabel = when {
+            visM < 1000 -> "${visM} m"
+            visM % 1000 == 0 -> "${visM / 1000} km"
+            else -> {
+                val km = visM / 1000.0
+                if (lang == AppLanguage.EN) {
+                    String.format(Locale.US, "%.1f km", km)
+                } else {
+                    String.format(MODEL_TR_LOCALE, "%.1f km", km)
+                }
+            }
+        }
+        tokens += visLabel
+    }
+
+    val wxLabel = when {
+        upper.contains("TSRA") || upper.contains("TSGR") || REGEX_TAF_TS.containsMatchIn(upper) ->
+            if (lang == AppLanguage.EN) "TS" else "Oraj"
+        upper.contains("FZRA") || upper.contains("FZDZ") ->
+            if (lang == AppLanguage.EN) "FZRA" else "Donan Yağ."
+        upper.contains("BCFG") || upper.contains("MIFG") || upper.contains("PRFG") || REGEX_TAF_FG.containsMatchIn(upper) ->
+            if (lang == AppLanguage.EN) "Fog" else "Sis"
+        REGEX_TAF_BR.containsMatchIn(upper) ->
+            if (lang == AppLanguage.EN) "Mist" else "Pus"
+        upper.contains("SHRA") || upper.contains("SHSN") ->
+            if (lang == AppLanguage.EN) "Showers" else "Sağanak"
+        REGEX_TAF_SN.containsMatchIn(upper) ->
+            if (lang == AppLanguage.EN) "Snow" else "Kar"
+        REGEX_TAF_RA.containsMatchIn(upper) ->
+            if (lang == AppLanguage.EN) "Rain" else "Yağmur"
+        else -> ""
+    }
+    if (wxLabel.isNotEmpty()) tokens += wxLabel
+
+    val clouds = REGEX_TAF_CLOUD.findAll(upper).toList()
+    val sigCloud = clouds.firstOrNull { m ->
+        val cov = m.groupValues[1]
+        val cb = m.groupValues[3]
+        cb.isNotEmpty() || cov == "BKN" || cov == "OVC" || cov == "VV"
+    } ?: if (includeMinorClouds) clouds.firstOrNull() else null
+    if (sigCloud != null) {
+        tokens += sigCloud.value
+    }
+
+    if (tokens.isEmpty() && includeMinorClouds) {
+        when {
+            REGEX_TAF_NSW.containsMatchIn(upper) -> tokens += "NSW"
+            REGEX_TAF_NSC_SKC.containsMatchIn(upper) -> tokens += "NSC"
+            visM == 9999 -> tokens += "≥10 km"
+        }
+    }
+
+    return tokens.joinToString(" ")
+}
+
+private fun extractTafChangeTimeLabel(upperSeg: String): String {
+    return REGEX_TAF_VALIDITY.find(upperSeg)?.let { m ->
+        val s = (m.groupValues[2].toIntOrNull()?.plus(3)?.rem(24)) ?: return@let ""
+        val e = (m.groupValues[4].toIntOrNull()?.plus(3)?.rem(24)) ?: return@let ""
+        String.format(Locale.US, "%02d–%02d", s, e)
+    } ?: REGEX_TAF_FM.find(upperSeg)?.let { m ->
+        val h = (m.groupValues[2].toIntOrNull()?.plus(3)?.rem(24)) ?: return@let ""
+        val min = m.groupValues[3].toIntOrNull() ?: 0
+        String.format(Locale.US, "%02d:%02d", h, min)
+    }.orEmpty()
+}
+
+private fun extractTafChangeRemainder(segText: String, upperSeg: String): String {
+    val remainderStart = REGEX_TAF_VALIDITY.find(upperSeg)?.range?.last?.plus(1)
+        ?: REGEX_TAF_FM.find(upperSeg)?.range?.last?.plus(1)
+        ?: 0
+    return segText.substring(remainderStart.coerceAtMost(segText.length)).trim()
+}
+
+private fun findPrevailingTafWindRawBefore(
+    initialSeg: String,
+    body: String,
+    changeMatches: List<MatchResult>,
+    beforeIdx: Int
+): String? {
+    for (idx in (beforeIdx - 1) downTo 0) {
+        val segEnd = changeMatches.getOrNull(idx + 1)?.range?.first ?: body.length
+        val segText = body.substring(changeMatches[idx].range.first, segEnd).trim()
+        val upper = segText.uppercase(Locale.US)
+        if (!upper.startsWith("BECMG") && !upper.startsWith("FM")) continue
+        val rem = extractTafChangeRemainder(segText, upper)
+        val windMatch = REGEX_METAR_WIND.find(rem)
+        if (windMatch != null) return windMatch.value
+        if (upper.startsWith("FM")) return null
+    }
+    return REGEX_METAR_WIND.find(initialSeg)?.value
+}
+
+private fun findPrevailingTafWindBefore(
+    initialSeg: String,
+    body: String,
+    changeMatches: List<MatchResult>,
+    beforeIdx: Int,
+    lang: AppLanguage
+): String {
+    val rawToken = findPrevailingTafWindRawBefore(initialSeg, body, changeMatches, beforeIdx) ?: return ""
+    return formatIcaoWindToken(rawToken, lang)
+}
+
+/**
+ * Finds the index of the last leading permanent TAF transition (BECMG or FM) that has
+ * already completed/taken effect at or before [refMillis]. Returns -1 if none have completed.
+ */
+private fun findLastCompletedPermanentChangeIndex(
+    body: String,
+    changeMatches: List<MatchResult>,
+    refMillis: Long?
+): Int {
+    if (refMillis == null || changeMatches.isEmpty()) return -1
+    var lastCompletedIdx = -1
+    for (idx in changeMatches.indices) {
+        val segEnd = changeMatches.getOrNull(idx + 1)?.range?.first ?: body.length
+        val segText = body.substring(changeMatches[idx].range.first, segEnd).trim()
+        val upper = segText.uppercase(Locale.US)
+        when {
+            upper.startsWith("BECMG") -> {
+                val periodMatch = REGEX_TAF_VALIDITY.find(upper) ?: break
+                val endDay = periodMatch.groupValues[3].toIntOrNull() ?: break
+                val endHourUtc = periodMatch.groupValues[4].toIntOrNull() ?: break
+                val endMillis = resolveUtcDayHourMillis(refMillis, endDay, endHourUtc) ?: break
+                if (refMillis >= endMillis) {
+                    lastCompletedIdx = idx
+                } else {
+                    break
+                }
+            }
+            upper.startsWith("FM") -> {
+                val fmMatch = REGEX_TAF_FM.find(upper) ?: break
+                val fmDay = fmMatch.groupValues[1].toIntOrNull() ?: break
+                val fmHourUtc = fmMatch.groupValues[2].toIntOrNull() ?: break
+                val fmMinUtc = fmMatch.groupValues[3].toIntOrNull() ?: 0
+                val fmMillis = resolveUtcDayHourMillis(refMillis, fmDay, fmHourUtc, fmMinUtc) ?: break
+                if (refMillis >= fmMillis) {
+                    lastCompletedIdx = idx
+                } else {
+                    break
+                }
+            }
+            else -> {
+                // TEMPO / PROB: only skip past it if its validity window has already completely ended
+                val periodMatch = REGEX_TAF_VALIDITY.find(upper) ?: break
+                val endDay = periodMatch.groupValues[3].toIntOrNull() ?: break
+                val endHourUtc = periodMatch.groupValues[4].toIntOrNull() ?: break
+                val endMillis = resolveUtcDayHourMillis(refMillis, endDay, endHourUtc) ?: break
+                if (refMillis < endMillis) break
+            }
+        }
+    }
+    return lastCompletedIdx
+}
+
+private fun formatTafChangeGroup(segText: String, lang: AppLanguage): String {
+    val upper = segText.uppercase(Locale.US)
+    val prefix = when {
+        upper.startsWith("BECMG") -> "→"
+        upper.startsWith("PROB30 TEMPO") -> "P30 TEMPO"
+        upper.startsWith("PROB40 TEMPO") -> "P40 TEMPO"
+        upper.startsWith("PROB30") -> "P30"
+        upper.startsWith("PROB40") -> "P40"
+        upper.startsWith("TEMPO") -> "TEMPO"
+        upper.startsWith("FM") -> "→"
+        else -> "→"
+    }
+    val timeLabel = extractTafChangeTimeLabel(upper)
+    val remainder = extractTafChangeRemainder(segText, upper)
+    val wind = formatIcaoWindToken(remainder, lang)
+    val cond = summarizeTafSegmentCondition(remainder, lang, includeMinorClouds = true)
+    val detail = listOf(wind, cond).filter { it.isNotEmpty() }.joinToString(" ")
+    if (detail.isEmpty() && timeLabel.isEmpty()) return ""
+    return listOf(prefix, timeLabel, detail).filter { it.isNotEmpty() }.joinToString(" ")
+}
+
+private val REGEX_TAF_NSW = Regex("""\bNSW\b""")
+private val REGEX_TAF_NSC_SKC = Regex("""\b(?:NSC|SKC|CLR|NCD)\b""")
+private val REGEX_TAF_SEVERE_WX = Regex(
+    """\b(?:[+-]?(?:VC)?(?:TS\w*|FZ(?:RA|DZ)|SH(?:GR|GS|SN)|GR|GS|SQ|FC|DS|SS|BLSN|BLDU|BLSA)|\+?(?:SN|SG|PL))\b"""
+)
+private val REGEX_TAF_MODERATE_WX = Regex(
+    """\b(?:[+-]?(?:VC)?(?:(?:MI|BC|PR)?FG|BR|SHRA|RA|DZ|HZ|FU|DU|SA)|-SN)\b"""
+)
+
+private fun evaluateTafSegmentRisk(segment: String): RiskLevel {
+    val upper = segment.uppercase(Locale.US)
+    val windMatch = REGEX_METAR_WIND.find(upper)
+    val unit = windMatch?.groupValues?.get(4)?.uppercase(Locale.US) ?: "KT"
+    val rawSpd = windMatch?.groupValues?.get(2)?.toIntOrNull() ?: 0
+    val rawGust = windMatch?.groupValues?.get(3)?.toIntOrNull() ?: 0
+    val spdKt = if (unit == "MPS") kotlin.math.round(rawSpd * 1.94384).toInt() else rawSpd
+    val gustKt = if (unit == "MPS") kotlin.math.round(rawGust * 1.94384).toInt() else rawGust
+    val visM = REGEX_TAF_VIS_4DIGIT.find(upper)?.groupValues?.get(1)?.toIntOrNull()
+    val cloudMatches = REGEX_TAF_CLOUD.findAll(upper).toList()
+    val hasCb = cloudMatches.any { it.groupValues[3] == "CB" }
+    val hasTcu = cloudMatches.any { it.groupValues[3] == "TCU" }
+    val hasSevereWx = hasCb || REGEX_TAF_SEVERE_WX.containsMatchIn(upper)
+    val hasModerateWx = hasTcu || REGEX_TAF_MODERATE_WX.containsMatchIn(upper)
+    val lowCeiling = cloudMatches.any { m ->
+        val cov = m.groupValues[1]
+        val hgt = m.groupValues[2].toIntOrNull() ?: 999
+        (cov == "BKN" || cov == "OVC" || cov == "VV") && hgt <= 10
+    }
+    return when {
+        hasSevereWx || gustKt >= 25 || spdKt >= 20 || (visM != null && visM < 1500) -> RiskLevel.HIGH
+        hasModerateWx || lowCeiling || gustKt >= 18 || spdKt >= 15 || (visM != null && visM < 5000) -> RiskLevel.MODERATE
+        else -> RiskLevel.LOW
+    }
+}
+
+private fun resolveUtcDayHourMillis(
+    refMillis: Long,
+    utcDay: Int,
+    utcHour: Int,
+    utcMinute: Int = 0
+): Long? {
+    val cal = java.util.Calendar.getInstance(TZ_UTC).apply {
+        timeInMillis = refMillis
+        set(java.util.Calendar.DAY_OF_MONTH, utcDay.coerceIn(1, getActualMaximum(java.util.Calendar.DAY_OF_MONTH)))
+        if (utcHour == 24) {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            add(java.util.Calendar.DAY_OF_MONTH, 1)
+        } else {
+            set(java.util.Calendar.HOUR_OF_DAY, utcHour.coerceIn(0, 23))
+            set(java.util.Calendar.MINUTE, utcMinute.coerceIn(0, 59))
+        }
+        set(java.util.Calendar.SECOND, 0)
+        set(java.util.Calendar.MILLISECOND, 0)
+    }
+    // Month rollover forward (e.g. ref is 31st and TAF end is 01st next month)
+    if (cal.timeInMillis < refMillis - 15L * 86_400_000L) {
+        cal.add(java.util.Calendar.MONTH, 1)
+        cal.set(java.util.Calendar.DAY_OF_MONTH, utcDay.coerceIn(1, cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)))
+        if (utcHour == 24) cal.add(java.util.Calendar.DAY_OF_MONTH, 1)
+    } else if (cal.timeInMillis > refMillis + 15L * 86_400_000L) {
+        cal.add(java.util.Calendar.MONTH, -1)
+        cal.set(java.util.Calendar.DAY_OF_MONTH, utcDay.coerceIn(1, cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)))
+        if (utcHour == 24) cal.add(java.util.Calendar.DAY_OF_MONTH, 1)
+    }
+    return cal.timeInMillis
+}
 
 internal fun selectThreeHourWindowSlice(
     hours: List<HourlyCloudProfile>,
@@ -1601,8 +2131,7 @@ internal fun selectThreeHourWindowSlice(
 }
 
 internal fun parseTrtTimestampMillis(raw: String): Long? {
-    val trtTz = java.util.TimeZone.getTimeZone("GMT+3")
-    val cal = java.util.Calendar.getInstance(trtTz).apply { isLenient = false }
+    val cal = java.util.Calendar.getInstance(TZ_TRT).apply { isLenient = false }
     REGEX_DMY_TS.find(raw)?.let { m ->
         return runCatching {
             cal.clear()

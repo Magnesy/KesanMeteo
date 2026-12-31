@@ -1,47 +1,52 @@
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,KEŞAN HAVAALANI METEOROLOJİ ANALİZİ VE HARMANLANMIŞ TAHMİN PANELİ,,,,,,,,,,,,,,,,,,,,,,
-,"Keşan Havaalanı (40.787556, 26.606903 — 5 km) | 30.12.2026 22:46 TSİ | Gece Penceresi: 23:00–02:00 TSİ | Profil: 23:00–08:00 TSİ (10 Saat) | 8 Kaynaklı Canlı Harman | Model Ayrışması: Düşük (Maks. Yer Rüzgar Farkı: 3,4 kt)",,,,,,,,,,,,,,,,,,,,,,
+,"Keşan Havaalanı (40.787556, 26.606903 — 5 km) | 31.12.2026 13:25 TSİ | Operasyonel Pencere: 14:00–17:00 TSİ | Profil: 14:00–02:00 TSİ (12S / 13 Damga) | 8 Kaynaklı Canlı Harman | Model Ayrışması: Düşük (Maks. Yer Rüzgar Farkı: 6,1 kt)",,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,GÜNLÜK QNH (hPa),,,GENEL UÇUŞ ELVERİŞLİLİĞİ (3 SAAT),,,METEOROLOJİK RİSK (TÜM SAATLİK PROFİL),,,YER RÜZGARI (PİST 02/20),,,EN GÜVENİLİR AKTİF KAYNAK,,,DONMA SEVİYESİ (0 °C / +4 °C),,,METEOROLOJİK RİSK (3 SAAT),,,GÜN DOĞUMU / BATIMI,
-,1024 hPa,,,Uygun (Tüm Seviyeler),,,Düşük Risk,,,"169° 4,1 kt (Hamle 5,7 kt)
-Sürekli Y/K: 2,1/3,5 | Hamle Y/K: 2,9/4,9 kt",,,"Genel (6 Model): Météo-France ARPEGE-EU (17,0%)
-Yer Bandı: MGM / Hezarfen (12,7%)",,,"0 °C: ~7.500 ft
-+4 °C: ~5.100 ft",,,Düşük Risk,,,"Doğum: 08:37 TSİ
-Batım: 17:54 TSİ",
+,1022 hPa,,,Uygun (Tüm Seviyeler),,,Orta Risk,,,"206° 9,8 kt (Hamle 16,0 kt)
+Sürekli Y/K: 1,0/9,7 | Hamle Y/K: 1,7/15,9 kt",,,"Genel (6 Model): Météo-France ARPEGE-EU (17,0%)
+Yer Bandı: MGM / Hezarfen (12,7%)",,,"0 °C: ~9.300 ft
++4 °C: ~6.000 ft",,,Düşük Risk,,,"Doğum: 08:37 TSİ
+Batım: 17:55 TSİ",
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,
-,İRTİFA BAZLI HARMANLANMIŞ METEOROLOJİ PROFİLİ (8 KAYNAK | ANLIK OPERASYONEL PENCERE | MAKS. 22.000 FT),,,,,,,,,,,,,,,"10 SAATLİK İRTİFA BANDI ÖZETİ (RÜZGÂR, SICAKLIK, BULUT & EN KÖTÜ DURUM)",,,,,,,
-,İrtifa (10k Altı GNSS / 10k+ QNE),QNH (hPa),Bulut Kapalılığı (%),Bulut Taban–Tavan Aralığı (ft),Bulut Tipi (Boş/Stratiform vs. CU/TCU/CB),Riskli Bulut Durumu,Rüzgar Yönü (°),Rüzgar Hızı (kt),Hamle (kt),Sıcaklık (Pencere Ort. °C),Nem (Pencere Ort. %),Türbülans,Buzlanma Riski,Yağış (Tip / mm),Uçuş Elverişliliği,İrtifa Bandı,Ort. / Maks. Rüzgâr (kt),Maks. Hamle (kt),Sıcaklık Min / Maks (°C),Hissedilen Min / Maks (°C),Pik Rüzgâr Detayı (Saat · Yön · İrtifa),Maks. Bulut (%),10S En Kötü Durum
-,Yer / Pist (10 m),1024,4%,Yok,Bulutsuz,Düşük,169,"4,1","5,7","5,6",88%,Düşük,Düşük,Yok,Uygun,Yer / Pist (10 m),"3,9 / 4,1","5,7","4,6° / 6,0°","1,7° / 3,2°","23:00 TSİ · 169° (Y/K 2,1/3,5)",5%,Uygun
-,2.500 ft GNSS,,7%,Yok,Bulutsuz,Düşük,237,"17,3","18,8","5,5",76%,Düşük,Düşük,Yok,Uygun,Alçak (2.500–5.000 ft),"13,5 / 17,3","18,8","4,0° / 5,6°","-3,1° / -1,4°",02:00 TSİ · 237° · 2.500 ft,14%,Uygun
-,3.000 ft GNSS,,6%,Yok,Bulutsuz,Düşük,237,"15,6","17,1","5,2",66%,Düşük,Düşük,Yok,Uygun,Orta (8.000–14.000 ft),"18,8 / 28,1","29,6","-12,2° / -0,1°","-26,1° / -8,5°",23:00 TSİ · 299° · 14.000 ft,0%,Uygun
-,4.000 ft GNSS,,3%,Yok,Bulutsuz,Düşük,237,"12,2","13,7","4,7",49%,Düşük,Düşük,Yok,Uygun,Yüksek (18.000–22.000 ft),"40,2 / 45,0","46,5","-28,7° / -18,1°","-48,6° / -35,1°",01:00 TSİ · 319° · 22.000 ft,21%,Uygun
-,5.000 ft GNSS,,0%,Yok,Bulutsuz,Düşük,237,"8,7","10,2","4,1",31%,Düşük,Düşük,Yok,Uygun,Genel (Tüm İrtifalar),"21,4 / 45,0","46,5","-28,7° / 6,0°","-48,6° / 3,2°",01:00 TSİ · 319° · 22.000 ft,21%,Uygun
-,8.000 ft GNSS,,0%,Yok,Bulutsuz,Düşük,276,"15,0","16,5","-0,9",29%,Düşük,Düşük,Yok,Uygun,Kaynak: Saatlik Profil (10 saatlik tam periyot; hissedilen sıcaklık Steadman/rüzgâr-nem formülüyle otomatik yenilenir),,,,,,,
-,10.000 ft QNE,,0%,Yok,Bulutsuz,Düşük,297,"20,9","22,4","-4,3",27%,Düşük,Düşük,Yok,Uygun,CANLI GÖRÜŞ MESAFESİ & HAM METAR (ÇEVRE MEYDANLAR),,,,,,,
-,14.000 ft QNE,,0%,Yok,Bulutsuz,Düşük,299,"28,1","29,6","-12,0",24%,Düşük,Düşük,Yok,Uygun,LGAL (Dedeağaç),Görüş: ≥10 km (9999 FEW025) | METAR LGAL 301920Z 00000KT 9999 FEW025 04/03 Q1024,,,,,,
-,18.000 ft QNE,,6%,Yok,Bulutsuz,Düşük,314,"37,2","38,7","-21,5",68%,Düşük,Düşük,Yok,Uygun,LTBH (Çanakkale),Görüş: ≥10 km (CAVOK) | METAR LTBH 301850Z 04004KT CAVOK 05/02 Q1025,,,,,,
-,20.000 ft QNE,,11%,18.000–22.000 ft,Yüksek Katman (Sirrüs/Sirrostratüs),Düşük,318,"41,1","42,6","-24,9",70%,Düşük,Düşük,Yok,Uygun,LTBU (Çorlu),Görüş: 6 km (Kuzeyde 2 km yer yer sis / BCFG) | METAR LTBU 301920Z VRB01KT 6000 2000N BCFG NSC 05/05 Q1024,,,,,,
-,22.000 ft QNE,,21%,18.000–22.000 ft,Yüksek Katman (Sirrüs/Sirrostratüs),Düşük,319,"45,0","46,5","-28,3",70%,Düşük,Düşük,Yok,Uygun,LTFK (Gökçeada),Görüş: ≥10 km (CAVOK — gecikmeli 1250Z) | METAR LTFK 301250Z 21006KT CAVOK 15/03 Q1025,,,,,,
+,İRTİFA BAZLI HARMANLANMIŞ METEOROLOJİ PROFİLİ (8 KAYNAK | ANLIK OPERASYONEL PENCERE | MAKS. 22.000 FT),,,,,,,,,,,,,,,"12 SAATLİK İRTİFA BANDI ÖZETİ (RÜZGÂR, SICAKLIK, BULUT & EN KÖTÜ DURUM)",,,,,,,
+,İrtifa (10k Altı GNSS / 10k+ QNE),QNH (hPa),Bulut Kapalılığı (%),Bulut Taban–Tavan Aralığı (ft),Bulut Tipi (Boş/Stratiform vs. CU/TCU/CB),Riskli Bulut Durumu,Rüzgar Yönü (°),Rüzgar Hızı (kt),Hamle (kt),Sıcaklık (Pencere Ort. °C),Nem (Pencere Ort. %),Türbülans,Buzlanma Riski,Yağış (Tip / mm),Uçuş Elverişliliği,İrtifa Bandı,Ort. / Maks. Rüzgâr (kt),Maks. Hamle (kt),Sıcaklık Min / Maks (°C),Hissedilen Min / Maks (°C),Pik Rüzgâr Detayı (Saat · Yön · İrtifa),Maks. Bulut (%),12S En Kötü Durum
+,Yer / Pist (10 m),"1021,8",23%,1.800–3.500 ft,Stratiform (ST/SC),Düşük,206,"9,8","16,0","13,0",72%,Düşük,Düşük,Yok,Uygun,Yer / Pist (10 m),"8,1 / 9,8","16,0","7,9° / 13,3°","5,4° / 12,4°","15:00 TSİ · 206° (Y/K 1,0/9,7)",50%,Sınırlı
+,2.500 ft GNSS,,15%,2.500–4.500 ft,Stratiform (SC),Düşük,228,"20,1","23,1","5,8",87%,Düşük,Düşük,Yok,Uygun,Alçak (2.500–5.000 ft),"22,2 / 29,5","33,9","3,9° / 7,3°","-8,3° / -2,2°",02:00 TSİ · 225° · 2.500 ft,36%,Uygun
+,3.000 ft GNSS,,14%,3.000–5.000 ft,Stratiform (SC),Düşük,229,"20,1","23,1","5,3",81%,Düşük,Düşük,Yok,Uygun,Orta (8.000–14.000 ft),"20,8 / 31,6","36,3","-7,8° / 2,6°","-21,1° / -7,5°",02:00 TSİ · 256° · 14.000 ft,4%,Uygun
+,4.000 ft GNSS,,9%,Yok,Bulutsuz,Düşük,233,"18,9","21,7","5,0",55%,Düşük,Düşük,Yok,Uygun,Yüksek (18.000–22.000 ft),"32,6 / 36,2","41,6","-24,2° / -13,4°","-40,6° / -28,7°",18:00 TSİ · 292° · 22.000 ft,18%,Uygun
+,5.000 ft GNSS,,0%,Yok,Bulutsuz,Düşük,238,"17,2","19,8","5,3",28%,Düşük,Düşük,Yok,Uygun,Genel (Tüm İrtifalar),"23,4 / 36,2","41,6","-24,2° / 13,3°","-40,6° / 12,4°",18:00 TSİ · 292° · 22.000 ft,50%,Sınırlı
+,8.000 ft GNSS,,0%,Yok,Bulutsuz,Düşük,255,"16,8","19,3","1,6",22%,Düşük,Düşük,Yok,Uygun,"Kaynak: Saatlik Profil (12S tam periyot; operasyonel özet 4 bant, Model Ağırlıkları 3 bant kullanır; yer sıcaklığı/hissedilen canlı veriden, erişilemezse Steadman formülüyle yenilenir)",,,,,,,
+,10.000 ft QNE,,0%,Yok,Bulutsuz,Düşük,267,"16,6","19,1","-0,8",19%,Düşük,Düşük,Yok,Uygun,"CANLI GÖRÜŞ MESAFESİ, HAM METAR & TAF (ÇEVRE MEYDANLAR)",,,,,,,
+,14.000 ft QNE,,0%,Yok,Bulutsuz,Düşük,277,"18,7","21,5","-7,3",37%,Düşük,Düşük,Yok,Uygun,LGAL (Dedeağaç),"Görüş: ≥10 km (9999 FEW020) | METAR LGAL 310950Z 22005KT 9999 FEW020 13/09 Q1022
+TAF LGAL 310800Z 3109/3118 19013KT 9999 FEW025",,,,,,
+,18.000 ft QNE,,0%,Yok,Bulutsuz,Düşük,307,"29,3","33,7","-15,4",55%,Düşük,Düşük,Yok,Uygun,LTBH (Çanakkale),"Görüş: CAVOK (≥10 km) | METAR LTBH 310950Z VRB02KT CAVOK 14/05 Q1022
+TAF LTBH 310440Z 3106/0106 16008KT 9999 SCT035 BECMG 3109/3112 CAVOK",,,,,,
+,20.000 ft QNE,,7%,Yok,Bulutsuz,Düşük,308,"32,7","37,6","-19,7",63%,Düşük,Düşük,Yok,Uygun,LTBU (Çorlu),"Görüş: ≥10 km (9999 FEW030) | METAR LTBU 310950Z 21006KT 180V240 9999 FEW030 SCT200 10/06 Q1021
+TAF LTBU 310440Z 3106/0106 VRB02KT 1200 BCFG NSC BECMG 3106/3109 CAVOK",,,,,,
+,22.000 ft QNE,,18%,22.000–24.000 ft,Stratiform (CI/CS),Düşük,294,"35,6","40,9","-24,1",71%,Orta,Düşük,Yok,Uygun,LTFK (Gökçeada),"Görüş: ≥10 km (9999 SCT040) | METAR LTFK 310950Z 20008KT 9999 SCT040 15/09 Q1022
+TAF LTFK 310740Z 3109/3118 19008KT 9999 SCT040 BECMG 3112/3114 CAVOK",,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,SAATLİK ÇOK KATMANLI BULUT PROFİLİ & KÜMÜLÜS / İÇERİK ANALİZİ (MAKS. 22.000 FT),,,,,,,,,,,,,,,,,,,,,,
 ,Saat (TSİ),1. Katman Taban (ft),1. Katman Tavan (ft),1. Katman Kalınlığı (ft),2. Katman Taban (ft),2. Katman Tavan (ft),2. Katman Kalınlığı (ft),3. Katman Taban (ft),3. Katman Tavan (ft),3. Katman Kalınlığı (ft),4+ Ek Katman / Özet,Toplam Kapalılık (%),Bulut Tipi ve İçeriği,Yağış (Tip / mm),Bulut Riski,Pist Yön (°),Pist Sürekli (kt),Pist Hamle (kt),Yer Sıcaklığı (°C),Hissedilen (°C),Yer Nemi (%),,
-,23:00 TSİ,18.000,22.000,4.000,,,0,,,0,Yok,21%,Sirrüs / Sirrostratüs,Yok,Düşük,169°,"4,1","5,7","6,0","3,2",86%,,
-,00:00 TSİ,18.000,22.000,4.000,,,0,,,0,Yok,16%,Sirrüs / Sirrostratüs,Yok,Düşük,167°,"4,1","5,6","5,8","3,0",88%,,
-,01:00 TSİ,,,0,,,0,,,0,Yok,8%,Bulutsuz,Yok,Düşük,167°,"3,9","5,5","5,5","2,7",89%,,
-,02:00 TSİ,,,0,,,0,,,0,Yok,7%,Bulutsuz,Yok,Düşük,166°,"3,9","5,4","5,2","2,4",89%,,
-,03:00 TSİ,2.500,5.000,2.500,,,0,,,0,Yok,10%,Stratokümülüs,Yok,Düşük,163°,"3,8","5,5","5,0","2,2",90%,,
-,04:00 TSİ,2.500,5.000,2.500,,,0,,,0,Yok,13%,Stratokümülüs,Yok,Düşük,161°,"3,8","5,4","4,9","2,1",90%,,
-,05:00 TSİ,2.500,5.000,2.500,,,0,,,0,Yok,14%,Stratokümülüs,Yok,Düşük,159°,"3,8","5,4","4,8","2,0",90%,,
-,06:00 TSİ,2.500,5.000,2.500,,,0,,,0,Yok,13%,Stratokümülüs,Yok,Düşük,157°,"3,9","5,4","4,6","1,7",90%,,
-,07:00 TSİ,,,0,,,0,,,0,Yok,5%,Bulutsuz,Yok,Düşük,154°,"3,9","5,4","4,6","1,7",90%,,
-,08:00 TSİ,,,0,,,0,,,0,Yok,2%,Bulutsuz,Yok,Düşük,153°,"3,9","5,4","4,6","1,7",89%,,
-,,,,,,,,,,,,,,,,,,,,,,,
-,,,,,,,,,,,,,,,,,,,,,,,
+,14:00 TSİ,1.800,3.500,1.700,19.000,22.000,3.000,,,0,Yok,54%,"Stratüs / Stratokümülüs, Sirüs / Sirostratüs",Yok,Düşük,203°,"9,5","15,6","13,2","12,3",70%,,
+,15:00 TSİ,1.800,3.500,1.700,19.000,22.000,3.000,,,0,Yok,53%,"Stratüs / Stratokümülüs, Sirüs / Sirostratüs",Yok,Düşük,206°,"9,8","16,0","13,3","12,4",71%,,
+,16:00 TSİ,1.800,3.500,1.700,9.000,13.000,4.000,19.000,22.000,3.000,Yok,60%,"Stratüs / Stratokümülüs, Altokümülüs / Altostratüs, Sirüs / Sirostratüs",Yok,Düşük,206°,"9,7","15,9","13,0","12,2",72%,,
+,17:00 TSİ,1.800,3.500,1.700,9.000,13.000,4.000,19.000,22.000,3.000,Yok,52%,"Stratüs / Stratokümülüs, Altokümülüs / Altostratüs, Sirüs / Sirostratüs",Yok,Düşük,203°,"9,1","15,5","12,5","11,7",75%,,
+,18:00 TSİ,1.800,3.500,1.700,19.000,22.000,3.000,,,0,Yok,44%,"Stratüs / Stratokümülüs, Sirüs / Sirostratüs",Yok,Düşük,195°,"7,5","14,0","10,5","9,7",78%,,
+,19:00 TSİ,1.800,3.500,1.700,19.000,22.000,3.000,,,0,Yok,44%,"Stratüs / Stratokümülüs, Sirüs / Sirostratüs",Yok,Düşük,187°,"7,1","12,3","9,3","7,3",80%,,
+,20:00 TSİ,1.800,3.500,1.700,19.000,22.000,3.000,,,0,Yok,53%,"Stratüs / Stratokümülüs, Sirüs / Sirostratüs",Yok,Düşük,182°,"7,4","12,3","9,2","7,2",80%,,
+,21:00 TSİ,1.800,3.500,1.700,19.000,22.000,3.000,,,0,Yok,58%,"Stratüs / Stratokümülüs, Sirüs / Sirostratüs",Yok,Düşük,182°,"7,4","12,2","8,6","6,4",78%,,
+,22:00 TSİ,1.800,3.500,1.700,19.000,22.000,3.000,,,0,Yok,69%,"Stratüs / Stratokümülüs, Sirüs / Sirostratüs",Yok,Düşük,182°,"7,3","12,1","8,0","5,7",76%,,
+,23:00 TSİ,1.800,3.500,1.700,19.000,22.000,3.000,,,0,Yok,62%,"Stratüs / Stratokümülüs, Sirüs / Sirostratüs",Yok,Düşük,182°,"7,3","12,2","8,1","5,7",76%,,
+,00:00 TSİ,1.800,3.500,1.700,19.000,22.000,3.000,,,0,Yok,61%,"Stratüs / Stratokümülüs, Sirüs / Sirostratüs",Yok,Düşük,183°,"7,6","13,0","7,9","5,4",76%,,
+,01:00 TSİ,1.800,3.500,1.700,19.000,22.000,3.000,,,0,Yok,58%,"Stratüs / Stratokümülüs, Sirüs / Sirostratüs",Yok,Düşük,185°,"7,9","14,9","9,2","6,9",77%,,
+,02:00 TSİ,1.800,3.500,1.700,19.000,22.000,3.000,,,0,Yok,74%,"Stratüs / Stratokümülüs, Sirüs / Sirostratüs",Yok,Orta,185°,"8,1","15,3","9,6","7,3",77%,,
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,SAATLİK DİNAMİK DİKKAT & EŞİK AŞIMI ÖZETİ (EN KRİTİK İLK 40 KAYIT | ÖNCELİK: UYGUN DEĞİL → SINIRLI → ERKEN SAAT),,,,,,,,,,,,,,,,,,,,,,
 ,Saat (TSİ),İrtifa Seviyesi,Bulut (%),Taban–Tavan,Bulut Tipi,Bulut Riski,Rüzgar Yön (°),Sürekli (kt),Hamle (kt),Sıcaklık (°C),Nem (%),Türbülans,Buzlanma,Yağış,Uçuş Durumu,,,,,,,,
-,Değerlendirilen saatlik pencerede hiçbir irtifada Sınırlı/Uygun Değil koşulu veya buzlanma riski yok (Tüm seviyeler Uygun).,,,,,,,,,,,,,,,,,,,,,,
+,02:00 TSİ,Yer / Pist (10 m),50%,1.800–3.500 ft,Stratiform (ST/SC),Orta,185,"8,1","15,3","9,6",77%,Düşük,Düşük,Yok,Sınırlı,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,
@@ -81,7 +86,7 @@ Batım: 17:54 TSİ",
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,
-,Değerlendirilen saatlik pencerede tüm irtifalar limitler dahilinde ve buzlanma riski yok (0 kritik kayıt).,,,,,,,,,,,,,,,,,,,,,,
+,Değerlendirilen saatlik pencerede toplam 1 kritik/buzlanma kaydı tespit edildi (tamamı yukarıda listeleniyor).,,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,
@@ -101,14 +106,14 @@ Batım: 17:54 TSİ",
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,AKTİF KAYNAK GÜVENİLİRLİK ÖZETİ,,,,,,,,,,,,,,,,,,,,,,
 ,Model,Bulut Ağırlığı (%),Rüzgar Ağırlığı (%),Yağış Ağırlığı (%),Sıcaklık Ağırlığı (%),Genel Güvenilirlik (%),,,,,,,,,,,,,,,,,
-,ECMWF IFS,"12,5%","12,6%","12,2%","12,5%","16,7%",,,,,,,,,,,,,,,,,
-,DWD ICON-EU,"12,5%","12,2%","12,7%","12,6%","16,6%",,,,,,,,,,,,,,,,,
-,NOAA GFS,"12,6%","12,4%","10,8%","12,6%","16,4%",,,,,,,,,,,,,,,,,
-,Météo-France ARPEGE-EU,"12,8%","12,7%","13,1%","12,5%","17,0%",,,,,,,,,,,,,,,,,
-,UKMO,"12,6%","12,6%","12,1%","12,6%","16,8%",,,,,,,,,,,,,,,,,
-,GEM,"12,3%","12,4%","11,8%","12,2%","16,4%",,,,,,,,,,,,,,,,,
-,MGM / Hezarfen,"12,0%","12,9%","13,6%","12,5%",Yalnızca Yer (Böl. 2),,,,,,,,,,,,,,,,,
-,METAR / TAF,"12,5%","12,3%","13,7%","12,5%",Yalnızca Yer (Böl. 2),,,,,,,,,,,,,,,,,
+,ECMWF IFS,"12,5%","12,5%","12,3%","12,5%","16,7%",,,,,,,,,,,,,,,,,
+,DWD ICON-EU,"12,5%","12,2%","12,8%","12,6%","16,7%",,,,,,,,,,,,,,,,,
+,NOAA GFS,"12,6%","12,4%","11,0%","12,6%","16,5%",,,,,,,,,,,,,,,,,
+,Météo-France ARPEGE-EU,"12,7%","12,7%","12,9%","12,5%","17,0%",,,,,,,,,,,,,,,,,
+,UKMO,"12,6%","12,6%","12,2%","12,6%","16,8%",,,,,,,,,,,,,,,,,
+,GEM,"12,4%","12,4%","11,8%","12,3%","16,4%",,,,,,,,,,,,,,,,,
+,MGM / Hezarfen,"12,0%","12,8%","13,5%","12,4%",Yalnızca Yer (Böl. 2),,,,,,,,,,,,,,,,,
+,METAR / TAF,"12,6%","12,3%","13,5%","12,5%",Yalnızca Yer (Böl. 2),,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,
 ,"REFERANS VE DEĞERLENDİRME EŞİKLERİ (BULUT TİPİ, DİKEY YAĞIŞ VE UÇUŞ ELVERİŞLİLİĞİ)",,,,,,,,,,,,,,,,,,,,,,
 ,Bulut Tipi,,,Uçuş Etkisi / Risk,,,,,Kategori / İrtifa,,Değerlendirme Kuralı,,,,,,,,,,,,

@@ -16,13 +16,18 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.ui.theme.MeteoIcons
 import androidx.compose.material3.Button
@@ -116,8 +121,11 @@ private fun KesanMeteoApp(
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.onAppResumed()
+            when (event) {
+                Lifecycle.Event.ON_START -> viewModel.onAppStarted()
+                Lifecycle.Event.ON_RESUME -> viewModel.onAppResumed()
+                Lifecycle.Event.ON_STOP -> viewModel.onAppStopped()
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -183,6 +191,7 @@ private fun KesanMeteoApp(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .statusBarsPadding()
+                                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                                 .padding(start = 16.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -318,7 +327,9 @@ private fun KesanMeteoApp(
                 if (useNavigationRail) {
                     NavigationRail(
                         containerColor = if (meteoColors.isDark) colorScheme.surface else meteoColors.chromeSurface,
-                        modifier = Modifier.fillMaxHeight()
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
                     ) {
                         Spacer(modifier = Modifier.height(12.dp))
                         navItems.forEach { item ->
@@ -436,7 +447,7 @@ private fun KesanMeteoApp(
                                         onSelectTargetCruiseAltitude = viewModel::selectTargetCruiseAltitude,
                                         onSelectHour = viewModel::openHourInCloudTab,
                                         onOpenHourlyTab = { viewModel.selectTab(MainDestination.HOURLY_CLOUD) },
-                                        onSelectAltitudeBand = viewModel::openBandInAltitudeTab
+                                        onSelectCorridorBand = viewModel::openCorridorBand
                                     )
 
                                     MainDestination.HOURLY_CLOUD -> HourlyAlertsScreen(

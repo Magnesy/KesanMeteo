@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppLanguage
 import com.example.data.model.KesanWeatherReport
@@ -203,11 +204,13 @@ fun RunwayWindCompassCard(
                         Text(
                             text = MeteoI18n.text(
                                 lang,
-                                "Aktif: $activeRunway • Yer (10 m) limit takibi",
-                                "Active: $activeRunway • Surface (10 m) limits"
+                                "Aktif: $activeRunway • 3S pik yer (10 m)",
+                                "Active: $activeRunway • 3H peak surface (10 m)"
                             ),
                             style = MaterialTheme.typography.bodySmall,
-                            color = colorScheme.onSurfaceVariant
+                            color = colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -247,6 +250,16 @@ fun RunwayWindCompassCard(
                     val runwayDashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(10f, 8f)) }
                     val arrowHeadPath = remember { Path() }
                     val laneOffsets = remember { floatArrayOf(-0.34f, 0f, 0.34f) }
+                    val tickCos = remember {
+                        FloatArray(36) { i -> cos((i * 10 - 90) * PI / 180.0).toFloat() }
+                    }
+                    val tickSin = remember {
+                        FloatArray(36) { i -> sin((i * 10 - 90) * PI / 180.0).toFloat() }
+                    }
+                    val rw20Cos = remember { cos((20 - 90) * PI / 180.0).toFloat() }
+                    val rw20Sin = remember { sin((20 - 90) * PI / 180.0).toFloat() }
+                    val rw02Cos = remember { cos((200 - 90) * PI / 180.0).toFloat() }
+                    val rw02Sin = remember { sin((200 - 90) * PI / 180.0).toFloat() }
                     val textPaint = remember(onSurfaceColor) {
                         android.graphics.Paint().apply {
                             color = android.graphics.Color.argb(
@@ -300,20 +313,16 @@ fun RunwayWindCompassCard(
                             )
                         )
 
-                        for (deg in 0 until 360 step 10) {
-                            val rad = (deg - 90) * PI / 180.0
+                        for (i in 0 until 36) {
+                            val deg = i * 10
+                            val c = tickCos[i]
+                            val s = tickSin[i]
                             val isMajor = deg % 90 == 0
                             val innerR = if (isMajor) radius * 0.82f else if (deg % 30 == 0) radius * 0.87f else radius * 0.92f
                             drawLine(
                                 color = if (isMajor) onSurfaceColor.copy(alpha = 0.85f) else tickColor,
-                                start = Offset(
-                                    center.x + (innerR * cos(rad)).toFloat(),
-                                    center.y + (innerR * sin(rad)).toFloat()
-                                ),
-                                end = Offset(
-                                    center.x + (radius * cos(rad)).toFloat(),
-                                    center.y + (radius * sin(rad)).toFloat()
-                                ),
+                                start = Offset(center.x + innerR * c, center.y + innerR * s),
+                                end = Offset(center.x + radius * c, center.y + radius * s),
                                 strokeWidth = if (isMajor) 2.dp.toPx() else 1.dp.toPx(),
                                 cap = StrokeCap.Round
                             )
@@ -402,18 +411,16 @@ fun RunwayWindCompassCard(
                             drawText(eastLabel, center.x + radius + 9.dp.toPx(), center.y + 4.dp.toPx(), textPaint)
                             drawText(westLabel, center.x - radius - 9.dp.toPx(), center.y + 4.dp.toPx(), textPaint)
 
-                            val rad20 = (20 - 90) * PI / 180.0
-                            val rad02 = (200 - 90) * PI / 180.0
                             drawText(
                                 "20",
-                                center.x + (radius * 0.44f * cos(rad20)).toFloat(),
-                                center.y + (radius * 0.44f * sin(rad20)).toFloat() + 3.dp.toPx(),
+                                center.x + radius * 0.44f * rw20Cos,
+                                center.y + radius * 0.44f * rw20Sin + 3.dp.toPx(),
                                 rwPaint
                             )
                             drawText(
                                 "02",
-                                center.x + (radius * 0.44f * cos(rad02)).toFloat(),
-                                center.y + (radius * 0.44f * sin(rad02)).toFloat() + 3.dp.toPx(),
+                                center.x + radius * 0.44f * rw02Cos,
+                                center.y + radius * 0.44f * rw02Sin + 3.dp.toPx(),
                                 rwPaint
                             )
                         }

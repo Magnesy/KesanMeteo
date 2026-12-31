@@ -263,7 +263,7 @@ fun AltitudeScreen(
                 Text(
                     text = MeteoI18n.text(
                         lang,
-                        "Pencere piki rüzgâr/risk • pencere ort. sıcaklık/nem",
+                        "Pencere piki rüzgar/risk • pencere ort. sıcaklık/nem",
                         "Window peak wind/risk • window avg temp/RH"
                     ),
                     style = MaterialTheme.typography.labelSmall,

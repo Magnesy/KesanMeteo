@@ -171,7 +171,12 @@ fun GroundWeatherOutlookCard(
                         if (tempC == null && feelsC == null) return@forEachIndexed
 
                         val hourWindAdv = hour.surfaceWindAdvisoryLevel
-                        val isDaytime = isKesanDaytimeHour(hour.shortHour, reportMonth)
+                        val isDaytime = isKesanDaytimeHour(
+                            shortHour = hour.shortHour,
+                            month = reportMonth,
+                            sunriseRaw = report.sunriseRaw,
+                            sunsetRaw = report.sunsetRaw
+                        )
                         val borderColor = when (hourWindAdv) {
                             SurfaceWindAdvisoryLevel.STRONG -> meteoColors.hazard.copy(alpha = 0.55f)
                             SurfaceWindAdvisoryLevel.WINDY -> meteoColors.caution.copy(alpha = 0.55f)
@@ -298,16 +303,38 @@ fun GroundWeatherOutlookCard(
     }
 }
 
+private val HH_MM_REGEX = Regex("""(\d{1,2}):(\d{2})""")
+
 /**
- * Seasonal daylight approximation for Keşan (40.79°N, 26.61°E, TRT UTC+3).
+ * Determines daytime vs nighttime for hourly sky icons using the spreadsheet's exact
+ * sunrise/sunset TRT times when available, with seasonal Keşan (40.79°N) fallback.
  */
-private fun isKesanDaytimeHour(shortHour: String, month: Int?): Boolean {
-    val hourInt = shortHour.substringBefore(":").trim().toIntOrNull() ?: return true
+private fun isKesanDaytimeHour(
+    shortHour: String,
+    month: Int?,
+    sunriseRaw: String = "",
+    sunsetRaw: String = ""
+): Boolean {
+    val hourMin = parseMinutesOfDay(shortHour) ?: return true
+    val riseMin = parseMinutesOfDay(sunriseRaw)
+    val setMin = parseMinutesOfDay(sunsetRaw)
+    if (riseMin != null && setMin != null && setMin > riseMin) {
+        return hourMin in riseMin..setMin
+    }
+    val hourInt = hourMin / 60
     return when (month) {
         11, 12, 1, 2 -> hourInt in 8..17
         5, 6, 7, 8 -> hourInt in 6..20
         else -> hourInt in 7..18
     }
+}
+
+private fun parseMinutesOfDay(raw: String): Int? {
+    val m = HH_MM_REGEX.find(raw) ?: return null
+    val h = m.groupValues[1].toIntOrNull() ?: return null
+    val min = m.groupValues[2].toIntOrNull() ?: return null
+    if (h !in 0..23 || min !in 0..59) return null
+    return h * 60 + min
 }
 
 @Composable

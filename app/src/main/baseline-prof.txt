@@ -1,0 +1,26 @@
+# Keşan Meteo Baseline Profile (ART AOT compilation for fast cold start & jank-free tab switches)
+# App entry & Compose shell
+Lcom/example/MainActivity;
+HSPLcom/example/MainActivity;->**(**)**
+Lcom/example/MainActivityKt;
+HSPLcom/example/MainActivityKt;->**(**)**
+
+# ViewModel & fast cached startup + repository + CSV parser + weather models
+Lcom/example/ui/viewmodel/**;
+HSPLcom/example/ui/viewmodel/**;->**(**)**
+Lcom/example/data/repository/**;
+HSPLcom/example/data/repository/**;->**(**)**
+Lcom/example/data/parser/**;
+HSPLcom/example/data/parser/**;->**(**)**
+Lcom/example/data/model/**;
+HSPLcom/example/data/model/**;->**(**)**
+
+# Theme, localization, primary screens & Canvas components
+Lcom/example/ui/theme/**;
+HSPLcom/example/ui/theme/**;->**(**)**
+Lcom/example/ui/i18n/**;
+HSPLcom/example/ui/i18n/**;->**(**)**
+Lcom/example/ui/screens/**;
+HSPLcom/example/ui/screens/**;->**(**)**
+Lcom/example/ui/components/**;
+HSPLcom/example/ui/components/**;->**(**)**

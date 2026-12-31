@@ -2,6 +2,7 @@ package com.example.ui.viewmodel
 
 import android.app.Application
 import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.AltitudeBand
@@ -32,6 +33,7 @@ enum class MainDestination(val route: String, val label: String) {
     ALTITUDE_WIND("altitude_wind", "İrtifa & Rüzgar")
 }
 
+@Immutable
 data class MeteoScreenState(
     val uiState: WeatherUiState = WeatherUiState.Loading,
     val selectedTab: MainDestination = MainDestination.OVERVIEW,
@@ -58,6 +60,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
 
     private var autoRefreshJob: Job? = null
     private var lastLiveFetchEpochMs: Long = 0L
+    private var isAppInForeground: Boolean = true
 
     init {
         viewModelScope.launch {
@@ -71,7 +74,9 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
 
     private fun restartAutoRefreshLoop(config: SheetSourceConfig) {
         autoRefreshJob?.cancel()
-        if (config.sourceType != DataSourceType.LIVE_GOOGLE_SHEET ||
+        autoRefreshJob = null
+        if (!isAppInForeground ||
+            config.sourceType != DataSourceType.LIVE_GOOGLE_SHEET ||
             config.sheetUrl.isBlank() ||
             config.autoRefreshMinutes <= 0
         ) {
@@ -84,6 +89,19 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 silentRefreshFromLiveSheet(config.sheetUrl)
             }
         }
+    }
+
+    fun onAppStarted() {
+        if (!isAppInForeground) {
+            isAppInForeground = true
+            restartAutoRefreshLoop(_state.value.config)
+        }
+    }
+
+    fun onAppStopped() {
+        isAppInForeground = false
+        autoRefreshJob?.cancel()
+        autoRefreshJob = null
     }
 
     fun onAppResumed() {
@@ -128,19 +146,21 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 val interestingCachedIdx = cached.hourlyFlightSlots.indexOfFirst {
                     it.worstSuitability != com.example.data.model.FlightSuitability.SUITABLE
                 }.takeIf { it >= 0 } ?: 0
+                val needsLiveSync = cached.sourceType == DataSourceType.LIVE_GOOGLE_SHEET
                 _state.update {
                     it.copy(
                         uiState = WeatherUiState.Success(cached),
-                        isRefreshing = true,
+                        isRefreshing = needsLiveSync,
                         selectedAltitudeIndex = 0,
                         selectedHourlyIndex = interestingCachedIdx
                     )
                 }
+                if (!needsLiveSync) return@launch
             } else {
                 _state.update { it.copy(uiState = WeatherUiState.Loading) }
             }
 
-            val result = repository.loadInitialReport()
+            val result = repository.loadInitialReport(skipCacheFallback = cached != null)
             result.fold(
                 onSuccess = { report ->
                     if (report.sourceType == DataSourceType.LIVE_GOOGLE_SHEET) {
@@ -193,6 +213,40 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 selectedHourlyIndex = index
             )
         }
+    }
+
+    fun openCorridorBand(band: AltitudeBand, mode: CorridorWindowMode) {
+        val report = (_state.value.uiState as? WeatherUiState.Success)?.report
+        if (mode == CorridorWindowMode.TEN_HOUR && report != null) {
+            val summary = report.evaluateCorridorBand(band, CorridorWindowMode.TEN_HOUR)
+            if (summary.worstSuitability != com.example.data.model.FlightSuitability.SUITABLE &&
+                report.hourlyFlightSlots.isNotEmpty()
+            ) {
+                val targetHourIdx = (summary.firstRestrictedHourIndex
+                    ?: report.hourlyFlightSlots.indexOfFirst {
+                        it.worstSuitability != com.example.data.model.FlightSuitability.SUITABLE
+                    }.takeIf { it >= 0 }
+                    ?: 0).coerceIn(0, report.hourlyFlightSlots.lastIndex)
+                val targetSlot = report.hourlyFlightSlots.getOrNull(targetHourIdx)
+                _state.update { current ->
+                    val hiddenByCruise = current.targetCruiseAltitudeFt?.let { cruiseFt ->
+                        targetSlot?.alerts?.any { alert ->
+                            band.matches(alert.altitudeFeet) &&
+                                alert.suitability != com.example.data.model.FlightSuitability.SUITABLE &&
+                                !report.isAlertRelevantToCruise(alert, cruiseFt)
+                        } == true
+                    } ?: false
+                    current.copy(
+                        selectedTab = MainDestination.HOURLY_CLOUD,
+                        selectedHourlyIndex = targetHourIdx,
+                        filterAlertsToSelectedHour = false,
+                        targetCruiseAltitudeFt = if (hiddenByCruise) null else current.targetCruiseAltitudeFt
+                    )
+                }
+                return
+            }
+        }
+        openBandInAltitudeTab(band)
     }
 
     fun openBandInAltitudeTab(band: AltitudeBand) {

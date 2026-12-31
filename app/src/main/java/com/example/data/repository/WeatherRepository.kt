@@ -2,6 +2,7 @@ package com.example.data.repository
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -30,6 +32,7 @@ import java.util.concurrent.TimeUnit
 
 private val Context.meteoDataStore: DataStore<Preferences> by preferencesDataStore(name = "kesan_meteo_prefs")
 
+@Immutable
 data class SheetSourceConfig(
     val sheetUrl: String = WeatherRepository.DEFAULT_SHEET_URL,
     val sourceType: DataSourceType = DataSourceType.LIVE_GOOGLE_SHEET,
@@ -46,6 +49,8 @@ class WeatherRepository(private val context: Context) {
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
+        .callTimeout(20, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
         .followRedirects(true)
         .followSslRedirects(true)
         .build()
@@ -103,13 +108,13 @@ class WeatherRepository(private val context: Context) {
         }.getOrNull()
     }
 
-    suspend fun loadInitialReport(): Result<KesanWeatherReport> = withContext(Dispatchers.IO) {
+    suspend fun loadInitialReport(skipCacheFallback: Boolean = false): Result<KesanWeatherReport> = withContext(Dispatchers.IO) {
         val config = configFlow.first()
 
         // If a live Google Sheet URL is saved, try fetching fresh data first; fallback to cached CSV if offline
         if (config.sheetUrl.isNotBlank() && config.sourceType == DataSourceType.LIVE_GOOGLE_SHEET) {
             val liveResult = fetchFromSpreadsheetUrl(config.sheetUrl, persistConfig = true)
-            if (liveResult.isSuccess) return@withContext liveResult
+            if (liveResult.isSuccess || skipCacheFallback) return@withContext liveResult
         }
 
         // Load locally cached CSV if available (from prior live sync or local CSV import)
@@ -176,7 +181,7 @@ class WeatherRepository(private val context: Context) {
             }
 
             val nowDisplay = formatNowTimestamp()
-            val label = if (normalizeSpreadsheetUrl(rawInputUrl) == normalizeSpreadsheetUrl(DEFAULT_SHEET_URL)) {
+            val label = if (normalizedUrl == DEFAULT_NORMALIZED_URL) {
                 DEFAULT_SOURCE_LABEL
             } else {
                 "Google E-Tablo (Canlı)"
@@ -189,7 +194,7 @@ class WeatherRepository(private val context: Context) {
             )
 
             if (persistConfig) {
-                cachedCsvFile.writeText(bodyText, Charsets.UTF_8)
+                writeCacheAtomically(bodyText)
                 context.meteoDataStore.edit { prefs ->
                     prefs[KEY_SHEET_URL] = rawInputUrl.trim()
                     prefs[KEY_SOURCE_TYPE] = DataSourceType.LIVE_GOOGLE_SHEET.name
@@ -204,10 +209,21 @@ class WeatherRepository(private val context: Context) {
     suspend fun importLocalCsv(uri: Uri, displayName: String? = null): Result<KesanWeatherReport> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val csvText = context.contentResolver.openInputStream(uri)
-                    ?.bufferedReader(Charsets.UTF_8)
-                    ?.use { it.readText() }
-                    ?: throw SheetParseException("Seçilen CSV dosyası okunamadı.")
+                val csvText = context.contentResolver.openInputStream(uri)?.use { input ->
+                    val out = ByteArrayOutputStream()
+                    val buffer = ByteArray(8 * 1024)
+                    var totalBytes = 0
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        totalBytes += read
+                        if (totalBytes > MAX_CSV_BYTES) {
+                            throw SheetParseException("Seçilen dosya çok büyük (maks. 2 MB). Geçerli bir CSV dosyası seçin.")
+                        }
+                        out.write(buffer, 0, read)
+                    }
+                    out.toString(Charsets.UTF_8.name())
+                } ?: throw SheetParseException("Seçilen CSV dosyası okunamadı.")
 
                 val nowDisplay = formatNowTimestamp()
                 val label = displayName?.takeIf { it.isNotBlank() } ?: "İçe Aktarılan E-Tablo"
@@ -218,7 +234,7 @@ class WeatherRepository(private val context: Context) {
                     syncedAtDisplay = nowDisplay
                 )
 
-                cachedCsvFile.writeText(csvText, Charsets.UTF_8)
+                writeCacheAtomically(csvText)
                 context.meteoDataStore.edit { prefs ->
                     prefs[KEY_SOURCE_TYPE] = DataSourceType.IMPORTED_CSV.name
                     prefs[KEY_SOURCE_LABEL] = label
@@ -252,10 +268,22 @@ class WeatherRepository(private val context: Context) {
         }
     }
 
-    private fun formatNowTimestamp(): String {
-        val formatter = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.forLanguageTag("tr-TR"))
-        return formatter.format(Date())
+    private fun writeCacheAtomically(content: String) {
+        val tmpFile = File(context.filesDir, "kesan_cached_sheet.csv.tmp")
+        runCatching {
+            tmpFile.writeText(content, Charsets.UTF_8)
+            if (!tmpFile.renameTo(cachedCsvFile)) {
+                cachedCsvFile.writeText(content, Charsets.UTF_8)
+                tmpFile.delete()
+            }
+        }.onFailure {
+            runCatching { tmpFile.delete() }
+            cachedCsvFile.writeText(content, Charsets.UTF_8)
+        }
     }
+
+    private fun formatNowTimestamp(): String =
+        TIMESTAMP_FORMATTER.get()!!.format(Date())
 
     companion object {
         const val DEFAULT_SHEET_URL =
@@ -263,6 +291,14 @@ class WeatherRepository(private val context: Context) {
         const val DEFAULT_SOURCE_LABEL = "Keşan Google E-Tablo (Canlı)"
         const val DEFAULT_AUTO_REFRESH_MINUTES = 10
         private const val BUNDLED_ASSET_NAME = "kesan_meteoroloji.csv"
+        private const val MAX_CSV_BYTES = 2 * 1024 * 1024
+        private val TR_LOCALE: Locale = Locale.forLanguageTag("tr-TR")
+        private val TIMESTAMP_FORMATTER: ThreadLocal<SimpleDateFormat> = object : ThreadLocal<SimpleDateFormat>() {
+            override fun initialValue(): SimpleDateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm", TR_LOCALE)
+        }
+        private val REGEX_SHEET_ID = Regex("""docs\.google\.com/spreadsheets/d/([a-zA-Z0-9_-]+)""")
+        private val REGEX_GID = Regex("""[#&?]gid=(\d+)""")
+        private val DEFAULT_NORMALIZED_URL: String? = normalizeSpreadsheetUrl(DEFAULT_SHEET_URL)
         private val KEY_SHEET_URL = stringPreferencesKey("sheet_url")
         private val KEY_SOURCE_TYPE = stringPreferencesKey("source_type")
         private val KEY_SOURCE_LABEL = stringPreferencesKey("source_label")
@@ -300,8 +336,7 @@ class WeatherRepository(private val context: Context) {
             }
 
             // Standard Google Sheets URL (/d/{SHEET_ID}/...)
-            val sheetIdRegex = Regex("""docs\.google\.com/spreadsheets/d/([a-zA-Z0-9_-]+)""")
-            val match = sheetIdRegex.find(trimmed)
+            val match = REGEX_SHEET_ID.find(trimmed)
             if (match != null) {
                 if (trimmed.contains("format=csv", ignoreCase = true) ||
                     trimmed.contains("output=csv", ignoreCase = true)
@@ -309,7 +344,7 @@ class WeatherRepository(private val context: Context) {
                     return trimmed
                 }
                 val sheetId = match.groupValues[1]
-                val gidMatch = Regex("""[#&?]gid=(\d+)""").find(trimmed)
+                val gidMatch = REGEX_GID.find(trimmed)
                 val gidParam = gidMatch?.groupValues?.get(1)?.let { "&gid=$it" }.orEmpty()
                 return "https://docs.google.com/spreadsheets/d/$sheetId/export?format=csv$gidParam"
             }

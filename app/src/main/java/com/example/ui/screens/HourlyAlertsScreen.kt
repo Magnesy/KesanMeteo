@@ -236,7 +236,7 @@ fun HourlyAlertsScreen(
                         label = if (filterAlertsToSelectedHour) {
                             MeteoI18n.text(lang, "Saat: $selectedShortHour", "Hour: $selectedShortHour")
                         } else {
-                            MeteoI18n.text(lang, "Tüm ${flightSlots.size} Saat", "All ${flightSlots.size} Hours")
+                            MeteoI18n.text(lang, "Tüm ${report.profileSpanHours}S", "All ${report.profileSpanHours}H")
                         },
                         useMonoFont = false,
                         modifier = Modifier.testTag("hourly_filter_selected_hour_chip")
@@ -263,14 +263,14 @@ fun HourlyAlertsScreen(
                     targetCruiseAltitudeFt != null ->
                         MeteoI18n.text(
                             lang,
-                            "Önümüzdeki ${flightSlots.size} saatte ${MeteoFormat.feet(targetCruiseAltitudeFt, lang)} hedef seyir planı için Sınırlı veya Uygun Değil uyarısı bulunmuyor.",
-                            "No Limited or Unsuitable alerts in the next ${flightSlots.size} hours for the ${MeteoFormat.feet(targetCruiseAltitudeFt, lang)} cruise plan."
+                            "Önümüzdeki ${report.profileSpanHours} saatte ${MeteoFormat.feet(targetCruiseAltitudeFt, lang)} hedef seyir planı için Sınırlı veya Uygun Değil uyarısı bulunmuyor.",
+                            "No Limited or Unsuitable alerts in the next ${report.profileSpanHours} hours for the ${MeteoFormat.feet(targetCruiseAltitudeFt, lang)} cruise plan."
                         )
                     else ->
                         MeteoI18n.text(
                             lang,
-                            "Önümüzdeki ${flightSlots.size} saatte tüm seviyelerde Sınırlı veya Uygun Değil uyarısı bulunmuyor.",
-                            "No Limited or Unsuitable alerts across any level in the next ${flightSlots.size} hours."
+                            "Önümüzdeki ${report.profileSpanHours} saatte tüm seviyelerde Sınırlı veya Uygun Değil uyarısı bulunmuyor.",
+                            "No Limited or Unsuitable alerts across any level in the next ${report.profileSpanHours} hours."
                         )
                 }
                 Surface(

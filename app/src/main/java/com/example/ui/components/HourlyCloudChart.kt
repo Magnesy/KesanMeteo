@@ -348,6 +348,12 @@ fun HourlyCloudTimelineCard(
                         textAlign = android.graphics.Paint.Align.CENTER
                     }
                 }
+                val thermalRefs = remember(freezingLevelFt, plusFourLevelFt) {
+                    listOfNotNull(
+                        freezingLevelFt?.let { Triple(it, "0°C", 0.36f) },
+                        plusFourLevelFt?.let { Triple(it, "+4°C", 0.24f) }
+                    )
+                }
 
                 Canvas(
                     modifier = Modifier
@@ -420,10 +426,6 @@ fun HourlyCloudTimelineCard(
                     }
 
                     // Quiet background 0°C and +4°C thermal reference lines (zero extra space, non-intrusive)
-                    val thermalRefs = listOfNotNull(
-                        freezingLevelFt?.let { Triple(it, "0°C", 0.36f) },
-                        plusFourLevelFt?.let { Triple(it, "+4°C", 0.24f) }
-                    )
                     thermalRefs.forEach { (altFt, tag, lineAlpha) ->
                         if (altFt <= 0 || altFt > maxAltitudeFt) return@forEach
                         val tooCloseToTarget = targetAltFt != null &&
@@ -587,10 +589,11 @@ fun HourlyCloudTimelineCard(
                         } else {
                             primaryColor.copy(alpha = if (isSelected) 0.95f else 0.42f)
                         }
+                        val barInset = if (flightSlots.size > 10) 3.5.dp.toPx() else 5.dp.toPx()
                         drawRoundRect(
                             color = barColor,
-                            topLeft = Offset(colLeft + 5.dp.toPx(), covTop + (coverageStripH - barH)),
-                            size = Size((colW - 10.dp.toPx()).coerceAtLeast(4.dp.toPx()), barH),
+                            topLeft = Offset(colLeft + barInset, covTop + (coverageStripH - barH)),
+                            size = Size((colW - barInset * 2f).coerceAtLeast(4.dp.toPx()), barH),
                             cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
                         )
 

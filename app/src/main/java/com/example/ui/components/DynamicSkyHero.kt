@@ -7,7 +7,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -224,126 +225,147 @@ fun DynamicSkyHeroCard(
             val skyGradientBrush = remember(skyTopColor, skyMidColor, skyHorizonColor) {
                 Brush.verticalGradient(colors = listOf(skyTopColor, skyMidColor, skyHorizonColor))
             }
-            val ridgePath = remember { Path() }
-
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val w = size.width
-                val h = size.height
-                val cloudPhase = cloudPhaseState.value
-                val pulsePhase = pulsePhaseState.value
-                val precipPhase = precipPhaseState?.value ?: 0f
-
-                drawRect(brush = skyGradientBrush)
-
-                val glowAlpha = if (cloudCoverage > 60) 0.14f else (0.28f + 0.08f * pulsePhase)
-                val glowCenter = Offset(w * 0.85f, h * 0.20f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = if (isDark) {
-                            listOf(
-                                Color(0xFF7DD3FC).copy(alpha = glowAlpha),
-                                Color(0xFF38BDF8).copy(alpha = glowAlpha * 0.45f),
-                                Color.Transparent
-                            )
-                        } else {
-                            listOf(
-                                Color(0xFFE0F2FE).copy(alpha = glowAlpha * 1.15f),
-                                Color(0xFF7DD3FC).copy(alpha = glowAlpha * 0.45f),
-                                Color.Transparent
-                            )
-                        },
-                        center = glowCenter,
-                        radius = w * 0.50f
-                    ),
-                    radius = w * 0.50f,
-                    center = glowCenter
-                )
-
-                ridgePath.reset()
-                ridgePath.moveTo(0f, h)
-                ridgePath.lineTo(0f, h * 0.85f)
-                ridgePath.cubicTo(w * 0.22f, h * 0.78f, w * 0.42f, h * 0.87f, w * 0.65f, h * 0.81f)
-                ridgePath.cubicTo(w * 0.82f, h * 0.76f, w * 0.92f, h * 0.83f, w, h * 0.79f)
-                ridgePath.lineTo(w, h)
-                ridgePath.close()
-                drawPath(
-                    path = ridgePath,
-                    color = if (isDark) Color(0xFF040D1A).copy(alpha = 0.42f) else Color(0xFF102A49).copy(alpha = 0.28f)
-                )
-
-                val cloudCount = when {
-                    cloudCoverage <= 0 -> 1
-                    cloudCoverage <= 25 -> 3
-                    cloudCoverage <= 60 -> 5
-                    else -> 7
-                }
-                val baseCloudAlpha = if (isDark) {
-                    (0.08f + (cloudCoverage / 100f) * 0.26f).coerceIn(0.08f, 0.34f)
+            val glowColors = remember(isDark) {
+                if (isDark) {
+                    listOf(
+                        Color(0xFF7DD3FC),
+                        Color(0xFF38BDF8).copy(alpha = 0.45f),
+                        Color.Transparent
+                    )
                 } else {
-                    (0.14f + (cloudCoverage / 100f) * 0.24f).coerceIn(0.14f, 0.38f)
-                }
-                for (i in 0 until cloudCount) {
-                    val speedFactor = 0.7f + (i % 3) * 0.3f
-                    val rawX = ((cloudPhase * speedFactor + i * 0.29f) % 1.4f) - 0.2f
-                    val cx = rawX * w
-                    val cy = h * (0.18f + (i % 4) * 0.14f)
-                    val cloudW = w * (0.26f + (i % 3) * 0.08f)
-                    val cloudH = h * (0.07f + (i % 2) * 0.03f)
-
-                    drawRoundRect(
-                        color = Color.White.copy(alpha = baseCloudAlpha),
-                        topLeft = Offset(cx - cloudW * 0.5f, cy),
-                        size = Size(cloudW, cloudH),
-                        cornerRadius = CornerRadius(cloudH, cloudH)
+                    listOf(
+                        Color(0xFFE0F2FE),
+                        Color(0xFF7DD3FC).copy(alpha = 0.45f),
+                        Color.Transparent
                     )
-                }
-
-                val windLineAlpha = (0.08f + (report.surfaceWindSpeedKt.toFloat() / 60f)).coerceIn(0.08f, 0.22f)
-                val windLineColor = if (isDark) Color(0xFF7DD3FC) else Color(0xFFE0F2FE)
-                for (i in 0..2) {
-                    val phase = (cloudPhase * 1.6f + i * 0.33f) % 1f
-                    val startX = -w * 0.2f + phase * w * 1.4f
-                    val y = h * (0.28f + i * 0.18f)
-                    drawLine(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                windLineColor.copy(alpha = windLineAlpha),
-                                Color.Transparent
-                            ),
-                            startX = startX,
-                            endX = startX + w * 0.30f
-                        ),
-                        start = Offset(startX, y),
-                        end = Offset(startX + w * 0.30f, y),
-                        strokeWidth = 2f,
-                        cap = StrokeCap.Round
-                    )
-                }
-
-                if (hasRain || hasSnow) {
-                    for (i in 0 until 24) {
-                        val x = ((i * 0.173f) % 1f) * w
-                        val y = ((precipPhase + i * 0.11f) % 1f) * h
-                        if (hasSnow) {
-                            val sway = sin(precipPhase * 2 * PI + i).toFloat() * 8f
-                            drawCircle(
-                                Color.White.copy(alpha = if (isDark) 0.65f else 0.78f),
-                                3f,
-                                Offset(x + sway, y)
-                            )
-                        } else {
-                            drawLine(
-                                color = Color(0xFFBAE6FD).copy(alpha = 0.45f),
-                                start = Offset(x, y),
-                                end = Offset(x - 6f, y + 18f),
-                                strokeWidth = 2f,
-                                cap = StrokeCap.Round
-                            )
-                        }
-                    }
                 }
             }
+            val windLineAlpha = (0.08f + (report.surfaceWindSpeedKt.toFloat() / 60f)).coerceIn(0.08f, 0.22f)
+            val windStreakColors = remember(isDark, windLineAlpha) {
+                val windLineColor = if (isDark) Color(0xFF7DD3FC) else Color(0xFFE0F2FE)
+                listOf(
+                    Color.Transparent,
+                    windLineColor.copy(alpha = windLineAlpha),
+                    Color.Transparent
+                )
+            }
+            val ridgeColor = if (isDark) Color(0xFF040D1A).copy(alpha = 0.42f) else Color(0xFF102A49).copy(alpha = 0.28f)
+            val cloudCount = when {
+                cloudCoverage <= 0 -> 1
+                cloudCoverage <= 25 -> 3
+                cloudCoverage <= 60 -> 5
+                else -> 7
+            }
+            val baseCloudAlpha = if (isDark) {
+                (0.08f + (cloudCoverage / 100f) * 0.26f).coerceIn(0.08f, 0.34f)
+            } else {
+                (0.14f + (cloudCoverage / 100f) * 0.24f).coerceIn(0.14f, 0.38f)
+            }
+            val cloudColor = Color.White.copy(alpha = baseCloudAlpha)
+            val snowColor = Color.White.copy(alpha = if (isDark) 0.65f else 0.78f)
+            val rainColor = Color(0xFFBAE6FD).copy(alpha = 0.45f)
+
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawWithCache {
+                        val w = size.width
+                        val h = size.height
+                        val glowCenter = Offset(w * 0.85f, h * 0.20f)
+                        val glowRadius = (w * 0.50f).coerceAtLeast(1f)
+                        val glowBrush = Brush.radialGradient(
+                            colors = glowColors,
+                            center = glowCenter,
+                            radius = glowRadius
+                        )
+                        val streakLen = (w * 0.30f).coerceAtLeast(1f)
+                        val windStreakBrush = Brush.horizontalGradient(
+                            colors = windStreakColors,
+                            startX = 0f,
+                            endX = streakLen
+                        )
+                        val ridgePath = Path().apply {
+                            moveTo(0f, h)
+                            lineTo(0f, h * 0.85f)
+                            cubicTo(w * 0.22f, h * 0.78f, w * 0.42f, h * 0.87f, w * 0.65f, h * 0.81f)
+                            cubicTo(w * 0.82f, h * 0.76f, w * 0.92f, h * 0.83f, w, h * 0.79f)
+                            lineTo(w, h)
+                            close()
+                        }
+
+                        onDrawBehind {
+                            val cloudPhase = cloudPhaseState.value
+                            val pulsePhase = pulsePhaseState.value
+                            val precipPhase = precipPhaseState?.value ?: 0f
+
+                            drawRect(brush = skyGradientBrush)
+
+                            val glowAlpha = if (cloudCoverage > 60) {
+                                0.14f
+                            } else {
+                                ((0.28f + 0.08f * pulsePhase) * if (isDark) 1f else 1.15f).coerceAtMost(1f)
+                            }
+                            drawCircle(
+                                brush = glowBrush,
+                                radius = glowRadius,
+                                center = glowCenter,
+                                alpha = glowAlpha
+                            )
+
+                            drawPath(path = ridgePath, color = ridgeColor)
+
+                            for (i in 0 until cloudCount) {
+                                val speedFactor = 0.7f + (i % 3) * 0.3f
+                                val rawX = ((cloudPhase * speedFactor + i * 0.29f) % 1.4f) - 0.2f
+                                val cx = rawX * w
+                                val cy = h * (0.18f + (i % 4) * 0.14f)
+                                val cloudW = w * (0.26f + (i % 3) * 0.08f)
+                                val cloudH = h * (0.07f + (i % 2) * 0.03f)
+
+                                drawRoundRect(
+                                    color = cloudColor,
+                                    topLeft = Offset(cx - cloudW * 0.5f, cy),
+                                    size = Size(cloudW, cloudH),
+                                    cornerRadius = CornerRadius(cloudH, cloudH)
+                                )
+                            }
+
+                            for (i in 0..2) {
+                                val phase = (cloudPhase * 1.6f + i * 0.33f) % 1f
+                                val startX = -w * 0.2f + phase * w * 1.4f
+                                val y = h * (0.28f + i * 0.18f)
+                                translate(left = startX) {
+                                    drawLine(
+                                        brush = windStreakBrush,
+                                        start = Offset(0f, y),
+                                        end = Offset(streakLen, y),
+                                        strokeWidth = 2f,
+                                        cap = StrokeCap.Round
+                                    )
+                                }
+                            }
+
+                            if (hasRain || hasSnow) {
+                                for (i in 0 until 24) {
+                                    val x = ((i * 0.173f) % 1f) * w
+                                    val y = ((precipPhase + i * 0.11f) % 1f) * h
+                                    if (hasSnow) {
+                                        val sway = sin(precipPhase * 2 * PI + i).toFloat() * 8f
+                                        drawCircle(snowColor, 3f, Offset(x + sway, y))
+                                    } else {
+                                        drawLine(
+                                            color = rainColor,
+                                            start = Offset(x, y),
+                                            end = Offset(x - 6f, y + 18f),
+                                            strokeWidth = 2f,
+                                            cap = StrokeCap.Round
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+            )
 
             Column(
                 modifier = Modifier
@@ -414,13 +436,18 @@ fun DynamicSkyHeroCard(
 
                     Spacer(modifier = Modifier.width(8.dp))
 
+                    val heroBadgeScope = if (tenHour != null) {
+                        if (lang == AppLanguage.EN) "${tenHour.spanHours}H" else "${tenHour.spanHours}S"
+                    } else {
+                        if (lang == AppLanguage.EN) "3H" else "3S"
+                    }
                     Surface(
                         color = suitBg.copy(alpha = 0.94f),
                         shape = RoundedCornerShape(50),
                         border = BorderStroke(1.2.dp, suitColor.copy(alpha = 0.75f))
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
@@ -431,10 +458,12 @@ fun DynamicSkyHeroCard(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = MeteoI18n.suitability(heroSuitability, lang).uppercase(activeLocale),
+                                text = "$heroBadgeScope · ${MeteoI18n.suitability(heroSuitability, lang).uppercase(activeLocale)}",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = suitColor,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -457,7 +486,7 @@ fun DynamicSkyHeroCard(
                         }
                 }
                 val cloud10hLabel = if (tenHour != null) {
-                    MeteoI18n.text(lang, "${tenHour.hourCount}S Bulut", "${tenHour.hourCount}H Cloud")
+                    MeteoI18n.text(lang, "${tenHour.spanHours}S Bulut", "${tenHour.spanHours}H Cloud")
                 } else {
                     MeteoI18n.text(lang, "Bulut", "Cloud")
                 }
@@ -485,7 +514,7 @@ fun DynamicSkyHeroCard(
                     if (tenHour == null) {
                         null
                     } else {
-                        val hPrefix = if (lang == AppLanguage.EN) "${tenHour.hourCount}H" else "${tenHour.hourCount}S"
+                        val hPrefix = if (lang == AppLanguage.EN) "${tenHour.spanHours}H" else "${tenHour.spanHours}S"
                         if (tenHour.suitability == FlightSuitability.SUITABLE) {
                             MeteoI18n.text(
                                 lang,
@@ -504,8 +533,8 @@ fun DynamicSkyHeroCard(
                             if (tenHour.restrictedHourCount > 0) {
                                 MeteoI18n.text(
                                     lang,
-                                    "$hPrefix: $suitLabel (${tenHour.restrictedHourCount}/${tenHour.hourCount}s)$altSuffix",
-                                    "$hPrefix: $suitLabel (${tenHour.restrictedHourCount}/${tenHour.hourCount}h)$altSuffix"
+                                    "$hPrefix: $suitLabel (${tenHour.restrictedHourCount} saat)$altSuffix",
+                                    "$hPrefix: $suitLabel (${tenHour.restrictedHourCount}h)$altSuffix"
                                 )
                             } else {
                                 "$hPrefix: $suitLabel"
@@ -529,7 +558,7 @@ fun DynamicSkyHeroCard(
                         )
                         if (currentFeelsC != null) {
                             val firstHourTag = report.hourlyCloudProfile.firstOrNull()?.shortHour.orEmpty()
-                            val hoursN = report.hourlyCloudProfile.size
+                            val hoursN = report.profileSpanHours
                             val flRange = if (outlook.minFeelsLikeC != null && outlook.maxFeelsLikeC != null) {
                                 val minFl = MeteoFormat.temperatureRounded(outlook.minFeelsLikeC)
                                 val maxFl = MeteoFormat.temperatureRounded(outlook.maxFeelsLikeC)
@@ -776,7 +805,7 @@ fun DynamicSkyHeroCard(
                     ) {
                         HeroStatCell(
                             label = "QNH",
-                            value = report.dailyQnhRaw,
+                            value = MeteoI18n.localizeNumbers(report.dailyQnhRaw, lang),
                             icon = MeteoIcons.Speed,
                             isDark = isDark,
                             valueColor = primaryTextColor,
@@ -809,8 +838,8 @@ fun DynamicSkyHeroCard(
                             if (report.hourlyCloudProfile.isNotEmpty()) {
                                 MeteoI18n.text(
                                     lang,
-                                    "RİSK (${report.hourlyCloudProfile.size} SAAT)",
-                                    "RISK (${report.hourlyCloudProfile.size}H)"
+                                    "RİSK (${report.profileSpanHours} SAAT)",
+                                    "RISK (${report.profileSpanHours}H)"
                                 )
                             } else {
                                 MeteoI18n.text(lang, "RİSK (TÜM)", "RISK (ALL)")
